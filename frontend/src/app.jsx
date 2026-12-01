@@ -5,6 +5,10 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/profile";
 import ProtectedRoute from "./components/protectedRoutes";
+import AddProperty from "./pages/AddProperty";
+import PropertyDetails from "./pages/PropertyDetails";
+import MyListings from "./pages/MyListings";
+import EditProperty from "./pages/EditProperty";
 
 function App() {
   return (
@@ -25,7 +29,35 @@ function App() {
               <Profile />
             </ProtectedRoute>
           }
-        />      
+        />
+        <Route
+          path="/add-property"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <AddProperty />
+            </ProtectedRoute>
+          }
+        />    
+        <Route
+          path="/property/:id"
+          element={<PropertyDetails />}
+        />  
+        <Route
+          path="/my-listings"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <MyListings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/edit-property/:id"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <EditProperty />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

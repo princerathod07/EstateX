@@ -223,13 +223,17 @@ if (!user) {
                 <div className="dashboard-action-card">
                   <h3>Add New Property</h3>
                   <p>Create a new property listing on EstateX.</p>
-                  <span>Coming in Module 6 →</span>
+                  <Link to="/add-property" className="btn btn-primary">
+                    Add Property →
+                  </Link>
                 </div>
 
                 <div className="dashboard-action-card">
                   <h3>My Listings</h3>
                   <p>View and manage all your listed properties.</p>
-                  <span>Coming in Module 6 →</span>
+                  <Link to="/my-listings" className="btn btn-primary">
+                    My Listings →
+                  </Link>
                 </div>
 
                 <div className="dashboard-action-card">
