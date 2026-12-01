@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/profile";
 import ProtectedRoute from "./components/protectedRoutes";
 
 function App() {
@@ -17,7 +18,14 @@ function App() {
             <ProtectedRoute allowedRoles={["USER", "ADMIN"]}>
               <Dashboard />
             </ProtectedRoute>
-          }/>      
+          }
+        />
+        <Route path="/profile" element={
+            <ProtectedRoute allowedRoles={["USER", "ADMIN"]}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />      
       </Routes>
     </BrowserRouter>
   );

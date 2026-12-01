@@ -66,6 +66,18 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+ const refreshUser = async () => {
+  try {
+    const response = await authService.getMe();
+    const updatedUser = response.data.data;
+
+    setUser(updatedUser);
+    return updatedUser;
+  } catch (error) {
+    console.error("Failed to refresh user:", error);
+    throw error;
+  }
+};
   const value = {
     user,
     loading,
@@ -73,6 +85,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    refreshUser
   };
 
   return (

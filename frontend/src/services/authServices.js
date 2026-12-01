@@ -16,6 +16,9 @@ const authService = {
   logout: () => {
     return api.post("/auth/logout");
   },
+  updateProfile: (profileData) => {
+    return api.patch("/profile/me", profileData);
+  },
 };
 
 export default authService;
