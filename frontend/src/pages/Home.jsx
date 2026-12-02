@@ -5,6 +5,7 @@ import Login from "./Login";
 import Register from "./Register";
 import { useAuth } from "../context/authContext";
 import propertyServices from "../services/propertyServices";
+import NotificationBell from "../components/NotificationBell";
 
 function Home() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -152,22 +153,22 @@ function Home() {
         </h1>
 
         <div className="nav-links">
-          <Link to="/">Home</Link>
-          <a href="#about">About</a>
-
           {isAuthenticated ? (
             <>
+              <NotificationBell />
+              <Link to="/">Home</Link>
+              <a href="#about">About</a>
               <Link to="/dashboard">Dashboard</Link>
 
-              <button
-                className="btn btn-secondary"
-                onClick={handleLogout}
-              >
+              <button className="btn btn-secondary" onClick={handleLogout}>
                 Logout
               </button>
             </>
           ) : (
             <>
+              <Link to="/">Home</Link>
+              <a href="#about">About</a>
+
               <button
                 type="button"
                 className="nav-auth-link"

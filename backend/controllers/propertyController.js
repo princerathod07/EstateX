@@ -2,6 +2,9 @@ const mongoose = require("mongoose");
 const Property = require("../models/property");
 const cloudinary = require("../config/cloudinary");
 
+const { getMatchingBuyers } = require("../services/propertyMatchingService");
+const { createNotification } = require("../services/notificationService");
+
 const isValidConfiguration = (propertyType, configuration) => {
   const residentialTypes = ["APARTMENT", "HOUSE", "VILLA"];
 
@@ -33,9 +36,18 @@ const createProperty = async (req, res) => {
       amenities,
     } = req.body;
 
-    if (!isValidConfiguration(propertyType, propertyConfiguration || "Not Applicable"))
-      return res.status(400).json({message: "Invalid property configuration for this property type"});
+    if (
+      !isValidConfiguration(
+        propertyType,
+        propertyConfiguration || "Not Applicable"
+      )
+    ) {
+      return res.status(400).json({
+        message: "Invalid property configuration for this property type",
+      });
+    }
 
+    // Step 1: Save the property
     const property = await Property.create({
       title,
       description,
@@ -51,8 +63,52 @@ const createProperty = async (req, res) => {
       owner: req.user.id,
     });
 
+    // Step 2: Find buyers whose preferences match this property
+    let notificationsCreated = 0;
+
+    try {
+      const matchingResult = await getMatchingBuyers(property._id);
+
+      const matchingBuyers = matchingResult.buyers || [];
+
+      // Step 3: Create notifications for matching buyers
+      const notificationResults = await Promise.allSettled(
+        matchingBuyers.map((buyerId) =>
+          createNotification({
+            recipient: buyerId,
+            type: "NEW_MATCHING_PROPERTY",
+            title: "New Property Matches Your Preferences",
+            message: `${property.title} in ${property.city} matches your saved preferences.`,
+            relatedProperty: property._id,
+          })
+        )
+      );
+
+      // Count successfully created notifications
+      notificationsCreated = notificationResults.filter(
+        (result) => result.status === "fulfilled"
+      ).length;
+
+      // Log notification failures without affecting property creation
+      notificationResults.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.error(
+            `Notification failed for buyer ${matchingBuyers[index]}:`,
+            result.reason
+          );
+        }
+      });
+    } catch (notificationError) {
+      console.error(
+        "Property matching or notification process failed:",
+        notificationError.message
+      );
+    }
+
+    // Step 4: Return successful property creation response
     return res.status(201).json({
       message: "Property created successfully",
+      notificationsCreated,
       data: property,
     });
   } catch (error) {

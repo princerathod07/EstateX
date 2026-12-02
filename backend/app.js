@@ -4,6 +4,7 @@ const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const propertyRoutes = require("./routes/propertyRoutes");
 const preferenceRoutes = require("./routes/preferenceRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
@@ -21,6 +22,7 @@ app.use("/auth", authRoutes);
 app.use("/profile", profileRoutes);
 app.use("/properties", propertyRoutes);
 app.use("/preferences", preferenceRoutes);
+app.use("/notifications", notificationRoutes);
 
 app.use((req, res)=>{
     res.status(404).json({

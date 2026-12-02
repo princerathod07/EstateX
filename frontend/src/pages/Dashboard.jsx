@@ -4,6 +4,7 @@ import { useAuth } from "../context/authContext";
 import Profile from "./profile";
 import AddProperty from "./AddProperty";
 import BuyerPreferencesModal from "../components/BuyerPreferencesModal";
+import NotificationBell from "../components/NotificationBell";
 
 function Dashboard() {
   const { user, loading, refreshUser, logout } = useAuth();
@@ -82,37 +83,46 @@ if (!user) {
           EstateX<span style={{ color: "#c5a878" }}>.</span>
         </Link>
 
-        
-      <div className="dashboard-user-info">
-        <div className="dashboard-user-name">
-          <strong>{user?.name || "User"}</strong>
-          <span>{user?.role || "USER"}</span>
+        <div className="dashboard-header-actions">
+          {user?.role === "USER" && (
+            <div className="dashboard-preference-actions">
+              <NotificationBell />
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setShowPreferences(true)}
+              >
+                My Preferences
+              </button>
+            </div>
+          )}
+          <div className="dashboard-user-info">
+            <div className="dashboard-user-name">
+              <strong>{user?.name || "User"}</strong>
+              <span>{user?.role || "USER"}</span>
+            </div>
+
+            <div className="user-buttons">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowProfile(true)}
+              >
+                My Profile
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+
+          
         </div>
-      <div className="user-buttons">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => setShowProfile(true)}
-        >
-          My Profile
-        </button>
-
-        <button className="btn btn-secondary" onClick={handleLogout}>
-          Logout
-        </button>
-        </div>
-
-      </div>
-      {user?.role === "USER" && (
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setShowPreferences(true)}
-        >
-          My Preferences
-        </button>
-      )}
-
       </header>
 
       {/* Main Dashboard */}
