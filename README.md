@@ -1,129 +1,150 @@
-# 🏡 EstateX – Real Estate Marketplace
+# EstateX — Real Estate Marketplace
 
-**EstateX** is a modern, full-stack real estate marketplace designed to simplify property discovery, listing management, and owner-buyer interactions.
+EstateX is a full-stack real estate marketplace where users can discover properties for sale, list their own properties, manage buyer preferences, and receive intelligent property recommendations.
 
-Users can register, securely authenticate, manage their profiles, explore available properties, and manage their own property listings through dedicated Buyer and Owner workspaces.
-
-The application is being developed with a focus on secure authentication, scalable architecture, cloud-based image management, and real-world property marketplace functionality.
+The platform supports two account roles: `USER` and `ADMIN`. A USER can act as both a property buyer and a property owner.
 
 ---
 
-## ✨ Features
-
-### Implemented Features
-
-#### 1. Authentication and Authorization
-- User Registration and Login
-- JWT-Based Authentication
-- Password Hashing using bcrypt
-- Protected API Endpoints
-- Role-Based Authorization
-- User Logout Functionality
-- Two Account Roles: USER and ADMIN
-
-#### 2. User Profile Management
-- View User Profile
-- Update Name and Phone Number
-- Email and Role Display
-- Authenticated Profile Management
-
-#### 3. Buyer and Owner Dashboards
-- Dedicated Buyer Workspace
-- Dedicated Owner Workspace
-- Dashboard Statistics Placeholders
-- Quick Access to Marketplace Features
-- Recent Activity Section
-
-#### 4. Property Listing Management
-- Create Property Listings
-- View All Available Properties
-- View Individual Property Details
-- Edit Property Listings
-- Delete Property Listings
-- View Personal Property Listings
-- Mark Properties as SOLD
-- Sold Property Read-Only Restrictions
-- Property Types: Apartment, House, Villa, Plot and Commercial
-- Property Configuration Support
-- Property Area and Pricing Information
-
-#### 5. Property Image Management
-- Cloudinary Image Storage
-- Multiple Image Uploads
-- Maximum 10 Images Per Property
-- JPG, JPEG, PNG and WEBP Support
-- Maximum 5 MB Per Image
-- Image Preview Before Upload
-- Delete Individual Property Images
-- Automatic Image Deletion When a Property Is Marked SOLD
-- Property Image Gallery
-- Previous and Next Image Navigation
-- Thumbnail Image Navigation
-- Homepage Property Images
-- My Listings Property Images
-
-#### 6. User Interface
-- Responsive Homepage
-- Property Cards
-- Property Details Page
-- Property Image Gallery
-- My Property Listings Page
-- Add and Edit Property Pages
-- Responsive Navigation and Footer
-
----
-
-## 🛠️ Technologies Used
+## Technology Stack
 
 ### Frontend
 - React.js
 - JavaScript
-- HTML5
-- CSS3
-- Tailwind CSS
 - React Router DOM
 - Axios
-- Webpack
-- Babel
+- Webpack and Babel
 
 ### Backend
 - Node.js
 - Express.js
-- MongoDB
+- MongoDB Atlas
 - Mongoose
-- JWT (JSON Web Token)
+
+### Authentication and Security
+- JWT (JSON Web Tokens)
 - bcrypt
-- Multer
-- Cloudinary
 - Helmet
 - CORS
 - Cookie Parser
 
+### Image Storage
+- Multer
+- Cloudinary
+
 ### Development and Deployment
-- Postman – API Testing
-- MongoDB Atlas – Cloud Database
-- MongoDB Compass – Database Management
-- Cloudinary – Image Storage
-- Git and GitHub – Version Control
-- Vercel – Frontend Deployment
-- Render – Backend Deployment
+- Postman
+- Git and GitHub
+- Vercel — frontend deployment
+- Render — backend deployment
 
 ---
 
-## 📂 Project Structure
+## Core Features
+
+### 1. Authentication and Authorization
+- User registration and login.
+- Password hashing using bcrypt.
+- JWT-based authentication.
+- Protected routes and role-based authorization.
+- User and Admin roles.
+- Public registration always creates a USER account.
+- Admin accounts are provisioned manually.
+
+### 2. User Dashboard
+- Separate Buyer and Owner workspaces.
+- User profile management.
+- Buyer preferences management.
+- Property listing management.
+- Dashboard action buttons and popup interfaces.
+
+### 3. Property Listing Management
+- Create, view, update and delete property listings.
+- Properties are listed for sale only.
+- Supported property types:
+  - Apartment
+  - House
+  - Villa
+  - Plot
+  - Commercial
+- Property configuration options:
+  - 1 BHK
+  - 2 BHK
+  - 3 BHK
+  - 4 BHK
+  - 5+ BHK
+  - Studio
+  - 1 RK
+  - Not Applicable
+- Property details include price, address, city, state, area and amenities.
+- Property status: AVAILABLE or SOLD.
+- Owners cannot edit or delete sold properties.
+- Sold properties remain visible in the owner's listings but are hidden from the public property homepage.
+
+### 4. Property Image Management
+- Upload multiple property images using Multer and Cloudinary.
+- Maximum 10 images per property.
+- Maximum file size of 5 MB per image.
+- Supported formats: JPG, JPEG, PNG and WEBP.
+- Preview images before uploading.
+- Delete individual uploaded images.
+- Property image gallery with previous/next controls, thumbnails and image counter.
+- Automatically delete associated Cloudinary images when a property is marked SOLD.
+- Video uploads are not supported.
+
+### 5. Property Search and Filters
+- Search properties by title, city, state and address.
+- Filter by property type.
+- Filter by minimum and maximum price.
+- Filter by property configuration.
+- Sort by:
+  - Newest first
+  - Price: low to high
+  - Price: high to low
+- Combine multiple filters.
+- Server-side filtering using MongoDB.
+- No pagination.
+
+### 6. Buyer Preferences
+- One preference record per USER account.
+- Select multiple property types.
+- Set minimum and maximum budget.
+- Create, view, update and delete preferences.
+- Buyers can edit or replace their saved preferences.
+- Preferences are managed through a dashboard popup.
+- ADMIN accounts do not use buyer preferences.
+
+### 7. Smart Property Matching Engine — In Progress
+- Compare available property listings with saved buyer preferences.
+- Match properties using selected property types and budget range.
+- Calculate a match score based on budget suitability.
+- Rank matching properties by score.
+- Planned integration with in-app notifications.
+
+### 8. Popup-Based User Interface
+- Login and registration popups on the homepage.
+- Profile popup on the Dashboard.
+- Buyer Preferences popup on the Dashboard.
+- Add Property popup on the Dashboard and My Listings.
+- Existing standalone routes remain available.
+
+---
+
+## Project Structure
+
+The following is a representative structure of the project. It may expand as additional modules are implemented.
 
 ```text
 EstateX/
 │
 ├── backend/
 │   ├── config/
-│   │   ├── db.js
 │   │   └── cloudinary.js
 │   │
 │   ├── controllers/
-│   │   ├── authController.js
-│   │   ├── userController.js
 │   │   ├── adminController.js
+│   │   ├── authController.js
+│   │   ├── preferenceController.js
 │   │   ├── profileController.js
 │   │   ├── propertyController.js
 │   │   └── propertyImageController.js
@@ -133,96 +154,79 @@ EstateX/
 │   │   └── uploadMiddleware.js
 │   │
 │   ├── models/
-│   │   ├── User.js
-│   │   └── Property.js
+│   │   ├── BuyerPreference.js
+│   │   ├── Property.js
+│   │   └── User.js
 │   │
 │   ├── routes/
-│   │   ├── authRoutes.js
-│   │   ├── userRoutes.js
 │   │   ├── adminRoutes.js
+│   │   ├── authRoutes.js
+│   │   ├── preferenceRoutes.js
 │   │   ├── profileRoutes.js
-│   │   └── propertyRoutes.js
+│   │   ├── propertyRoutes.js
+│   │   └── userRoutes.js
 │   │
-│   ├── scripts/
-│   │   └── testCloudinary.js
+│   ├── services/
+│   │   └── propertyMatchingService.js
 │   │
-│   ├── .env
-│   ├── .env.example
-│   ├── .gitignore
 │   ├── app.js
 │   ├── server.js
-│   └── package.json
+│   └── .env.example
 │
 ├── frontend/
-│   ├── public/
-│   │   └── index.html
-│   │
-│   ├── src/
-│   │   ├── components/
-│   │   │   └── ProtectedRoute.jsx
-│   │   │
-│   │   ├── context/
-│   │   │   └── authContext.jsx
-│   │   │
-│   │   ├── pages/
-│   │   │   ├── Home.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Register.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Profile.jsx
-│   │   │   ├── AddProperty.jsx
-│   │   │   ├── EditProperty.jsx
-│   │   │   ├── PropertyDetails.jsx
-│   │   │   └── MyListings.jsx
-│   │   │
-│   │   ├── services/
-│   │   │   ├── api.js
-│   │   │   ├── authServices.js
-│   │   │   └── propertyServices.js
-│   │   │
-│   │   ├── App.jsx
-│   │   ├── index.jsx
-│   │   └── index.css
-│   │
-│   ├── webpack.config.js
-│   ├── babel.config.js
-│   ├── tailwind.config.js
-│   ├── postcss.config.js
-│   └── package.json
+│   └── src/
+│       ├── components/
+│       │   └── BuyerPreferencesModal.jsx
+│       │
+│       ├── context/
+│       │   └── authContext.jsx
+│       │
+│       ├── pages/
+│       │   ├── AddProperty.jsx
+│       │   ├── Dashboard.jsx
+│       │   ├── EditProperty.jsx
+│       │   ├── Home.jsx
+│       │   ├── Login.jsx
+│       │   ├── MyListings.jsx
+│       │   ├── Profile.jsx
+│       │   ├── PropertyDetails.jsx
+│       │   └── Register.jsx
+│       │
+│       ├── services/
+│       │   ├── api.js
+│       │   ├── authServices.js
+│       │   ├── preferenceServices.js
+│       │   └── propertyServices.js
+│       │
+│       ├── App.jsx
+│       ├── index.css
+│       └── index.jsx
 │
 ├── .gitignore
 └── README.md
 ```
 
-*Note: This is a representative project structure. Additional files and folders may exist in the actual implementation.*
-
 ---
 
-## 🚀 Getting Started
+## Installation and Setup
+
+### Prerequisites
+- Node.js and npm
+- MongoDB Atlas account
+- Cloudinary account
+- Git
 
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
-
-### 2. Navigate to the Project
-
-```bash
+git clone <your-repository-url>
 cd EstateX
 ```
 
-### 3. Backend Setup
-
-Navigate to the backend directory:
+### 2. Backend Setup
 
 ```bash
 cd backend
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
@@ -235,7 +239,7 @@ CLIENT_URL=http://localhost:3000
 
 MONGO_URI=your_mongodb_connection_string
 
-JWT_SECRET=your_strong_jwt_secret
+JWT_SECRET=your_jwt_secret
 JWT_EXPIRES_IN=1d
 
 CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
@@ -243,39 +247,29 @@ CLOUDINARY_API_KEY=your_cloudinary_api_key
 CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-Start the backend server:
+Start the backend:
 
 ```bash
 npm run dev
 ```
 
-Backend server:
+The backend runs at:
 
 ```text
 http://localhost:5000
 ```
 
-### 4. Frontend Setup
+### 3. Frontend Setup
 
-Open another terminal and navigate to the frontend directory:
-
-```bash
-cd EstateX/frontend
-```
-
-Install dependencies:
+Open another terminal:
 
 ```bash
+cd frontend
 npm install
-```
-
-Start the frontend development server:
-
-```bash
 npm start
 ```
 
-Frontend application:
+The frontend runs at:
 
 ```text
 http://localhost:3000
@@ -283,158 +277,110 @@ http://localhost:3000
 
 ---
 
-## 🔐 Authentication and Authorization
+## API Endpoints
 
-EstateX implements secure authentication using JWT and bcrypt.
+All backend routes are mounted without an `/api` prefix.
 
-Authentication features include:
-
-- User registration with password hashing.
-- User login with credential verification.
-- JWT generation and verification.
-- Protected backend endpoints.
-- Protected frontend routes.
-- Role-Based Authorization.
-- User profile retrieval and updates.
-- Logout functionality.
-
-### User Roles
-
-| Role | Description |
-|---|---|
-| USER | Can access Buyer and Owner workspaces. |
-| ADMIN | Has administrative access to protected admin endpoints. |
-
-**Important:** Buyer and Owner are different workflows within a USER account, not separate account roles.
-
-Public registration always creates a USER account. ADMIN accounts are provisioned separately.
-
----
-
-## 🏠 Property Management
-
-EstateX currently supports properties listed exclusively for sale.
-
-### Supported Property Types
-
-- Apartment
-- House
-- Villa
-- Plot
-- Commercial
-
-### Property Status
-
-| Status | Description |
-|---|---|
-| AVAILABLE | Property is visible in public property listings. |
-| SOLD | Property is hidden from public listings and becomes read-only for its owner. |
-
-Sold properties remain accessible in the owner's My Listings section.
-
----
-
-## 🖼️ Property Image Management
-
-EstateX uses Cloudinary for cloud-based image storage.
-
----
-
-## 🛣️ Frontend Application Routes
-
-| Route | Description |
-|---|---|
-| `/` | Homepage and property exploration |
-| `/login` | User Login |
-| `/register` | User Registration |
-| `/dashboard` | Buyer and Owner Dashboard |
-| `/profile` | User Profile |
-| `/add-property` | Add a Property |
-| `/my-listings` | Manage Personal Listings |
-| `/edit-property/:id` | Edit Property |
-| `/property/:id` | View Property Details and Images |
-
----
-
-## 📡 Backend API Endpoints
-
-**Important:** All backend endpoints use the route paths below directly. There is no `/api` prefix.
-
-### 1. Authentication
+### Authentication
 
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
-| POST | `/auth/register` | Register a new user | Public |
-| POST | `/auth/login` | Authenticate a user | Public |
-| GET | `/auth/me` | Get authenticated user profile | Protected |
-| POST | `/auth/logout` | Logout request | Protected |
+| POST | `/auth/register` | Register a user | Public |
+| POST | `/auth/login` | Login | Public |
+| GET | `/auth/me` | Get logged-in user | Protected |
+| POST | `/auth/logout` | Logout | Protected |
 
-### 2. User Management
+### Users
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/users` | Create user |
+| GET | `/users` | Get users |
+
+### Profile
+
+| Method | Endpoint | Description |
+|---|---|---|
+| PATCH | `/profile/me` | Update own profile |
+
+### Admin
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/admin/dashboard` | Admin dashboard data |
+
+### Properties
 
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
-| POST | `/users` | Create a user | As configured |
-| GET | `/users` | Retrieve users | As configured |
-
-### 3. Profile Management
-
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| PATCH | `/profile/me` | Update authenticated user profile | Protected |
-
-### 4. Admin
-
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| GET | `/admin/dashboard` | Access admin dashboard endpoint | ADMIN |
-
-### 5. Property Management
-
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| POST | `/properties` | Create a property listing | Protected |
-| GET | `/properties` | Get all available properties | Public |
-| GET | `/properties/my-listings` | Get owner's property listings | Protected |
+| GET | `/properties` | Get available properties with filters | Public |
 | GET | `/properties/:id` | Get property details | Public |
-| PATCH | `/properties/:id` | Update a property listing | Owner |
-| DELETE | `/properties/:id` | Delete a property listing | Owner |
+| POST | `/properties` | Create property | Protected USER |
+| GET | `/properties/my-listings` | Get owner's listings | Protected USER |
+| PATCH | `/properties/:id` | Update property | Owner |
+| DELETE | `/properties/:id` | Delete property | Owner |
 
-### 6. Property Image Management
+### Property Images
 
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| POST | `/properties/:id/images` | Upload property images | Owner |
-| DELETE | `/properties/:id/images/:imageId` | Delete an individual property image | Owner |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/properties/:id/images` | Upload property images |
+| DELETE | `/properties/:id/images/:imageId` | Delete a property image |
 
-**Image Upload Request:** Use `multipart/form-data` with the field name `images`. Multiple files can be included in the same request.
+### Buyer Preferences
 
----
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/preferences` | Create buyer preference |
+| GET | `/preferences/me` | Get own preference |
+| PATCH | `/preferences/me` | Update own preference |
+| DELETE | `/preferences/me` | Delete own preference |
 
-## 🧪 API Testing
+Protected endpoints require a valid JWT in the Authorization header:
 
-Backend APIs are tested using Postman.
-
-Testing includes:
-
-- User registration and login.
-- JWT authentication.
-- Protected route authorization.
-- Admin access restrictions.
-- User profile updates.
-- Property creation and retrieval.
-- Property editing and deletion.
-- SOLD property restrictions.
-- Property image uploads and deletion.
-- Cloudinary integration.
+```text
+Authorization: Bearer <your_jwt_token>
+```
 
 ---
 
-## 👨‍💻 Author
+## Frontend Routes
 
-Developed as a full-stack real estate marketplace project.
+| Route | Page | Access |
+|---|---|---|
+| `/` | Homepage and property search | Public |
+| `/login` | Login page | Public |
+| `/register` | Registration page | Public |
+| `/dashboard` | User dashboard | Protected |
+| `/profile` | Profile page | Protected |
+| `/add-property` | Add property page | USER |
+| `/my-listings` | Owner's property listings | USER |
+| `/edit-property/:id` | Edit property | Owner |
+| `/property/:id` | Property details | Public |
+
+Some authentication and dashboard actions are also available through popup interfaces.
 
 ---
 
-## 📄 License
+## Account Roles
 
-This project is intended for educational and development purposes.
+EstateX has exactly two account roles:
+
+**USER**
+- Can browse properties.
+- Can save buyer preferences.
+- Can act as a buyer.
+- Can list and manage owned properties.
+- Can act as a property owner.
+
+**ADMIN**
+- Has access to protected administrative functionality.
+- Does not use buyer preferences.
+
+A USER can act as both buyer and owner. Buyer and Owner are dashboard workspaces, not separate account roles.
+
+---
+
+## Project Goal
+
+The goal of EstateX is to build a practical, scalable real estate marketplace with secure authentication, property management, image storage, advanced search, personalized buyer preferences and intelligent property recommendations.
