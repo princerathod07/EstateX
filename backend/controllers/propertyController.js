@@ -63,17 +63,142 @@ const createProperty = async (req, res) => {
   }
 };
 
-// 2. Get all available properties (Homepage)
+// 2. Get all available properties with search, filters and sorting
 const getAllProperties = async (req, res) => {
   try {
-    const properties = await Property.find({ status: "AVAILABLE" })
-      .populate("owner", "name email")
-      .sort({ createdAt: -1 });
+    const {
+      search,
+      propertyType,
+      minPrice,
+      maxPrice,
+      propertyConfiguration,
+      sort,
+    } = req.query;
 
-    return res.status(200).json({
-      count: properties.length,
-      data: properties,
-    });
+    // Build MongoDB query dynamically
+    const filter = {
+      status: "AVAILABLE",
+    };
+
+    // 1. Search by title, city, state and address
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+
+      filter.$or = [
+        { title: searchRegex },
+        { city: searchRegex },
+        { state: searchRegex },
+        { address: searchRegex },
+      ];
+    }
+
+    // 2. Filter by property type
+    const allowedPropertyTypes = [
+      "APARTMENT",
+      "HOUSE",
+      "VILLA",
+      "PLOT",
+      "COMMERCIAL",
+    ];
+
+    if (propertyType) {
+      if (!allowedPropertyTypes.includes(propertyType.toUpperCase())) {
+        return res.status(400).json({
+          message: "Invalid property type",
+        });
+      }
+
+      filter.propertyType = propertyType.toUpperCase();
+    }
+
+    // 3. Filter by price range
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      const priceFilter = {};
+
+      if (minPrice !== undefined) {
+        const minimum = Number(minPrice);
+
+        if (!Number.isFinite(minimum) || minimum < 0) {
+          return res.status(400).json({
+            message: "Invalid minimum price",
+          });
+        }
+
+        priceFilter.$gte = minimum;
+      }
+
+      if (maxPrice !== undefined) {
+        const maximum = Number(maxPrice);
+
+        if (!Number.isFinite(maximum) || maximum < 0) {
+          return res.status(400).json({
+            message: "Invalid maximum price",
+          });
+        }
+
+        priceFilter.$lte = maximum;
+      }
+
+      if (
+        priceFilter.$gte !== undefined &&
+        priceFilter.$lte !== undefined &&
+        priceFilter.$gte > priceFilter.$lte
+      ) {
+        return res.status(400).json({
+          message: "Minimum price cannot exceed maximum price",
+        });
+      }
+
+      filter.price = priceFilter;
+    }
+
+    // 4. Filter by property configuration
+    const allowedConfigurations = [
+      "1 BHK",
+      "2 BHK",
+      "3 BHK",
+      "4 BHK",
+      "5+ BHK",
+      "Studio",
+      "1 RK",
+    ];
+
+    if (propertyConfiguration) {
+      if (!allowedConfigurations.includes(propertyConfiguration)) {
+        return res.status(400).json({
+          message: "Invalid property configuration",
+        });
+      }
+
+      filter.propertyConfiguration = propertyConfiguration;
+    }
+
+    // 5. Filter by area range
+
+    // 6. Sorting
+    const sortOptions = {
+      newest: { createdAt: -1 },
+      price_asc: { price: 1 },
+      price_desc: { price: -1 },
+    };
+
+    const sortOption = sort || "newest";
+
+    if (!sortOptions[sortOption]) {
+      return res.status(400).json({
+        message: "Invalid sort option",
+      });
+    }
+
+    // Fetch filtered properties
+    const properties = await Property.find(filter)
+      .populate("owner", "name email")
+      .sort(sortOptions[sortOption]);
+
+    return res.status(200).json({data: properties,});
   } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch properties",
@@ -272,10 +397,7 @@ const getMyListings = async (req, res) => {
       owner: req.user.id,
     }).sort({ createdAt: -1 });
 
-    return res.status(200).json({
-      count: properties.length,
-      data: properties,
-    });
+    return res.status(200).json({data: properties,});
   } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch your listings",

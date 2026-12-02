@@ -1,11 +1,16 @@
+
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 import authService from "../services/authServices";
 
-function Profile() {
+function Profile({ modal = false, onClose }) {
   const { user, refreshUser } = useAuth();
-  const [formData, setFormData] = useState({name: "",phone: "",});
+
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+  });
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,41 +46,35 @@ function Profile() {
       });
 
       await refreshUser();
-
       setMessage("Profile updated successfully!");
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to update profile."
+          "Unable to update profile."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="dashboard-page">
-      <nav className="site-nav" style={{ margin: "-55px -8% 45px" }}>
-        <Link to="/" className="brand">
-          EstateX<span style={{ color: "#c5a878" }}>.</span>
-        </Link>
-
-        <div className="nav-links">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/">Home</Link>
-        </div>
-      </nav>
+  const profileContent = (
+    <div className="profile-modal-content">
+      {modal && (
+        <button
+          type="button"
+          className="auth-modal-close"
+          onClick={onClose}
+          aria-label="Close profile"
+        >
+          ×
+        </button>
+      )}
 
       <span className="hero-tag">ACCOUNT SETTINGS</span>
 
-      <h1 style={{
-        fontFamily: "'Playfair Display', serif",
-        fontSize: "38px"
-      }}>
-        My Profile
-      </h1>
+      <h1 className="profile-modal-title">My Profile</h1>
 
-      <p style={{ color: "#758078" }}>
+      <p className="profile-modal-subtitle">
         View and manage your personal information.
       </p>
 
@@ -105,11 +104,11 @@ function Profile() {
         <h2>Edit Personal Information</h2>
 
         {message && (
-          <p style={{ color: "green" }}>{message}</p>
+          <p className="profile-success-message">{message}</p>
         )}
 
         {error && (
-          <p style={{ color: "red" }}>{error}</p>
+          <p className="profile-error-message">{error}</p>
         )}
 
         <form onSubmit={handleSubmit}>
@@ -148,11 +147,34 @@ function Profile() {
         </form>
       </div>
 
-      <div style={{ marginTop: "25px" }}>
-        <Link to="/dashboard" className="btn btn-secondary">
-          ← Back to Dashboard
+      {!modal && (
+        <div style={{ marginTop: "25px" }}>
+          <Link to="/dashboard" className="btn btn-secondary">
+            ← Back to Dashboard
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+
+  if (modal) {
+    return profileContent;
+  }
+
+  return (
+    <div className="dashboard-page">
+      <nav className="site-nav" style={{ margin: "-55px -8% 45px" }}>
+        <Link to="/" className="brand">
+          EstateX<span style={{ color: "#c5a878" }}>.</span>
         </Link>
-      </div>
+
+        <div className="nav-links">
+          <Link to="/dashboard">Dashboard</Link>
+          <Link to="/">Home</Link>
+        </div>
+      </nav>
+
+      {profileContent}
     </div>
   );
 }

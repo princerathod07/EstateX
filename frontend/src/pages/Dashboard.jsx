@@ -1,15 +1,22 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
+import Profile from "./profile";
+import AddProperty from "./AddProperty";
+import BuyerPreferencesModal from "../components/BuyerPreferencesModal";
 
 function Dashboard() {
   const { user, loading, refreshUser, logout } = useAuth();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showAddProperty, setShowAddProperty] = useState(false);
   const [dashboardError, setDashboardError] = useState("");
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState("buyer");
+
+  const [showPreferences, setShowPreferences] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -82,15 +89,29 @@ if (!user) {
           <span>{user?.role || "USER"}</span>
         </div>
       <div className="user-buttons">
-        <Link to="/profile" className="btn btn-secondary">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setShowProfile(true)}
+        >
           My Profile
-        </Link>
+        </button>
 
         <button className="btn btn-secondary" onClick={handleLogout}>
           Logout
         </button>
         </div>
+
       </div>
+      {user?.role === "USER" && (
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setShowPreferences(true)}
+        >
+          My Preferences
+        </button>
+      )}
 
       </header>
 
@@ -223,9 +244,13 @@ if (!user) {
                 <div className="dashboard-action-card">
                   <h3>Add New Property</h3>
                   <p>Create a new property listing on EstateX.</p>
-                  <Link to="/add-property" className="btn btn-primary">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setShowAddProperty(true)}
+                  >
                     Add Property →
-                  </Link>
+                  </button>
                 </div>
 
                 <div className="dashboard-action-card">
@@ -271,6 +296,44 @@ if (!user) {
         </footer>
 
       </main>
+      {showPreferences && user?.role === "USER" && (
+        <BuyerPreferencesModal
+          onClose={() => setShowPreferences(false)}
+        />
+      )}
+      {showProfile && (
+        <div
+          className="auth-modal-overlay"
+          onClick={() => setShowProfile(false)}
+        >
+          <div
+            className="profile-modal-container"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Profile
+              modal
+              onClose={() => setShowProfile(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {showAddProperty && (
+        <div
+          className="auth-modal-overlay"
+          onClick={() => setShowAddProperty(false)}
+        >
+          <div
+            className="add-property-modal-container"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AddProperty
+              modal
+              onClose={() => setShowAddProperty(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

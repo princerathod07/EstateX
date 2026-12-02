@@ -2,7 +2,8 @@
 import api from "./api";
 
 const propertyServices = {
-  getAllProperties: () => api.get("/properties"),
+  getAllProperties: (params = {}) =>
+  api.get("/properties", { params }),
 
   getPropertyById: (id) => api.get(`/properties/${id}`),
 

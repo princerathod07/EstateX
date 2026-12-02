@@ -2,12 +2,14 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import propertyServices from "../services/propertyServices";
+import AddProperty from "./AddProperty";
 
 function MyListings() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [showAddProperty, setShowAddProperty] = useState(false);
 
   const fetchMyListings = async () => {
     try {
@@ -55,7 +57,6 @@ function MyListings() {
       );
 
       setMessage("Property listing deleted successfully.");
-
       setTimeout(() => setMessage(""), 3000);
     } catch (err) {
       alert(
@@ -63,6 +64,13 @@ function MyListings() {
           "Unable to delete property."
       );
     }
+  };
+
+  const handlePropertyAdded = async () => {
+    setShowAddProperty(false);
+    setMessage("Property listed successfully!");
+    await fetchMyListings();
+    setTimeout(() => setMessage(""), 3000);
   };
 
   if (loading) {
@@ -85,15 +93,17 @@ function MyListings() {
           </p>
         </div>
 
-        <Link to="/add-property" className="btn btn-primary">
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setShowAddProperty(true)}
+        >
           + Add Property
-        </Link>
+        </button>
       </div>
 
       {message && (
-        <div className="my-listings-message">
-          {message}
-        </div>
+        <div className="my-listings-message">{message}</div>
       )}
 
       {error && (
@@ -111,9 +121,13 @@ function MyListings() {
             first property to EstateX.
           </p>
 
-          <Link to="/add-property" className="btn btn-primary">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowAddProperty(true)}
+          >
             Add Your First Property
-          </Link>
+          </button>
         </div>
       )}
 
@@ -143,7 +157,6 @@ function MyListings() {
           <div className="my-listings-grid">
             {properties.map((property) => (
               <div className="my-listing-card" key={property._id}>
-                {/* Property Image */}
                 <div className="my-listing-image">
                   {property.images && property.images.length > 0 ? (
                     <img
@@ -184,7 +197,6 @@ function MyListings() {
 
                   <div className="my-listing-details">
                     <span>{property.propertyConfiguration}</span>
-
                     <span>
                       {property.area}{" "}
                       {property.areaUnit === "SQ_FT"
@@ -230,6 +242,24 @@ function MyListings() {
             ))}
           </div>
         </>
+      )}
+
+      {showAddProperty && (
+        <div
+          className="auth-modal-overlay"
+          onClick={() => setShowAddProperty(false)}
+        >
+          <div
+            className="add-property-modal-container"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AddProperty
+              modal
+              onClose={() => setShowAddProperty(false)}
+              onSuccess={handlePropertyAdded}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
