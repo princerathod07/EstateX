@@ -1,5 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const upload = require("../middlewares/uploadMiddleware");
+
+const {uploadPropertyImages, deletePropertyImage} = require("../controllers/propertyImageController");
 
 const {
   createProperty,
@@ -21,5 +24,16 @@ router.post("/", protect, createProperty);
 router.get("/:id", getPropertyById);
 router.patch("/:id", protect, updateProperty);
 router.delete("/:id", protect, deleteProperty);
+router.post(
+  "/:id/images",
+  protect,
+  upload.array("images", 10),
+  uploadPropertyImages
+);
+router.delete(
+  "/:id/images/:imageId",
+  protect,
+  deletePropertyImage
+);
 
 module.exports = router;

@@ -19,7 +19,7 @@ function MyListings() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to load your property listings."
+          "Unable to load your property listings."
       );
     } finally {
       setLoading(false);
@@ -60,7 +60,7 @@ function MyListings() {
     } catch (err) {
       alert(
         err.response?.data?.message ||
-        "Unable to delete property."
+          "Unable to delete property."
       );
     }
   };
@@ -80,7 +80,9 @@ function MyListings() {
         <div>
           <span className="dashboard-eyebrow">OWNER WORKSPACE</span>
           <h1>My Property Listings</h1>
-          <p>Manage and track the properties you have listed on EstateX.</p>
+          <p>
+            Manage and track the properties you have listed on EstateX.
+          </p>
         </div>
 
         <Link to="/add-property" className="btn btn-primary">
@@ -141,11 +143,26 @@ function MyListings() {
           <div className="my-listings-grid">
             {properties.map((property) => (
               <div className="my-listing-card" key={property._id}>
+                {/* Property Image */}
                 <div className="my-listing-image">
-                  Property Image
+                  {property.images && property.images.length > 0 ? (
+                    <img
+                      src={property.images[0].url}
+                      alt={property.title}
+                      className="my-listing-card-image"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="my-listing-image-placeholder">
+                      Property Image
+                    </span>
+                  )}
+
                   <span
                     className={`listing-status ${
-                      property.status === "SOLD" ? "sold" : "available"
+                      property.status === "SOLD"
+                        ? "sold"
+                        : "available"
                     }`}
                   >
                     {property.status}
@@ -167,9 +184,12 @@ function MyListings() {
 
                   <div className="my-listing-details">
                     <span>{property.propertyConfiguration}</span>
+
                     <span>
                       {property.area}{" "}
-                      {property.areaUnit === "SQ_FT" ? "sq. ft." : "sq. m."}
+                      {property.areaUnit === "SQ_FT"
+                        ? "sq. ft."
+                        : "sq. m."}
                     </span>
                   </div>
 

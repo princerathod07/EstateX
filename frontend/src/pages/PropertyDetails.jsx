@@ -8,6 +8,7 @@ function PropertyDetails() {
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -17,10 +18,11 @@ function PropertyDetails() {
 
         const response = await propertyServices.getPropertyById(id);
         setProperty(response.data.data);
+        setActiveImageIndex(0);
       } catch (err) {
         setError(
           err.response?.data?.message ||
-          "Unable to load property details."
+            "Unable to load property details."
         );
       } finally {
         setLoading(false);
@@ -36,6 +38,21 @@ function PropertyDetails() {
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(price);
+  };
+
+  const images = property?.images || [];
+  const hasImages = images.length > 0;
+
+  const nextImage = () => {
+    setActiveImageIndex((previous) =>
+      previous === images.length - 1 ? 0 : previous + 1
+    );
+  };
+
+  const previousImage = () => {
+    setActiveImageIndex((previous) =>
+      previous === 0 ? images.length - 1 : previous - 1
+    );
   };
 
   if (loading) {
@@ -77,10 +94,79 @@ function PropertyDetails() {
           ← Back to Properties
         </Link>
 
-        <div className="property-details-image">
-          Property Images Coming Soon
-        </div>
+        {/* Property Image Gallery */}
+        <section className="property-gallery">
+          <div className="property-gallery-main">
+            {hasImages ? (
+              <>
+                <img
+                  src={images[activeImageIndex].url}
+                  alt={`${property.title} - Image ${
+                    activeImageIndex + 1
+                  }`}
+                  className="property-gallery-main-image"
+                />
 
+                {images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="gallery-nav-button gallery-prev"
+                      onClick={previousImage}
+                      aria-label="Previous image"
+                    >
+                      &#10094;
+                    </button>
+
+                    <button
+                      type="button"
+                      className="gallery-nav-button gallery-next"
+                      onClick={nextImage}
+                      aria-label="Next image"
+                    >
+                      &#10095;
+                    </button>
+                  </>
+                )}
+
+                <span className="gallery-image-counter">
+                  {activeImageIndex + 1} / {images.length}
+                </span>
+              </>
+            ) : (
+              <div className="property-gallery-empty">
+                <span className="gallery-empty-icon">⌂</span>
+                <h3>No Property Images Available</h3>
+                <p>Images for this property have not been uploaded yet.</p>
+              </div>
+            )}
+          </div>
+
+          {/* Image Thumbnails */}
+          {images.length > 1 && (
+            <div className="property-gallery-thumbnails">
+              {images.map((image, index) => (
+                <button
+                  type="button"
+                  key={image._id || index}
+                  className={`property-gallery-thumbnail ${
+                    activeImageIndex === index ? "active" : ""
+                  }`}
+                  onClick={() => setActiveImageIndex(index)}
+                  aria-label={`View image ${index + 1}`}
+                  aria-pressed={activeImageIndex === index}
+                >
+                  <img
+                    src={image.url}
+                    alt={`Property thumbnail ${index + 1}`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Property Information */}
         <section className="property-details-content">
           <div className="property-details-main">
             <span className="property-type">

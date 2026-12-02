@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Property = require("../models/property");
+const cloudinary = require("../config/cloudinary");
 
 const isValidConfiguration = (propertyType, configuration) => {
   const residentialTypes = ["APARTMENT", "HOUSE", "VILLA"];
@@ -112,19 +113,28 @@ const updateProperty = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id))
-      return res.status(400).json({message: "Invalid property ID",});
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
 
     const property = await Property.findOne({
       _id: id,
       owner: req.user.id,
     });
 
-    if (!property)
-      return res.status(404).json({message: "Property not found or you are not the owner"});
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found or you are not the owner",
+      });
+    }
 
-    if (property.status === "SOLD")
-      return res.status(403).json({message: "Sold properties are read-only and cannot be modified",});
+    if (property.status === "SOLD") {
+      return res.status(403).json({
+        message: "Sold properties are read-only and cannot be modified",
+      });
+    }
 
     const allowedFields = [
       "title",
@@ -149,24 +159,71 @@ const updateProperty = async (req, res) => {
       }
     });
 
-    if (Object.keys(updates).length === 0)
-      return res.status(400).json({message: "Please provide at least one field to update",});
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "Please provide at least one field to update",
+      });
+    }
 
-    const updatedType = updates.propertyType || property.propertyType;
+    const updatedType =
+      updates.propertyType || property.propertyType;
+
     const updatedConfiguration =
       updates.propertyConfiguration !== undefined
         ? updates.propertyConfiguration
         : property.propertyConfiguration;
 
-    if (!isValidConfiguration(updatedType, updatedConfiguration))
-      return res.status(400).json({message: "Invalid property configuration for this property type",});
+    if (!isValidConfiguration(updatedType, updatedConfiguration)) {
+      return res.status(400).json({
+        message: "Invalid property configuration for this property type",
+      });
+    }
+
+    // Automatically delete images when property is marked SOLD
+    if (updates.status === "SOLD") {
+      try {
+        for (const image of property.images) {
+          const result = await cloudinary.uploader.destroy(
+            image.publicId,
+            { resource_type: "image" }
+          );
+
+          // "not found" is acceptable because the image
+          // may already have been deleted during a previous attempt.
+          if (
+            result.result !== "ok" &&
+            result.result !== "not found"
+          ) {
+            throw new Error(
+              `Cloudinary deletion failed for ${image.publicId}`
+            );
+          }
+        }
+      } catch (cloudinaryError) {
+        console.error(
+          "Cloudinary image cleanup failed:",
+          cloudinaryError
+        );
+
+        return res.status(502).json({
+          message:
+            "Unable to delete all property images. Property status was not changed. Please retry.",
+        });
+      }
+
+      // Clear image records after Cloudinary deletion succeeds
+      property.images = [];
+    }
 
     Object.assign(property, updates);
 
     await property.save();
 
     return res.status(200).json({
-      message: "Property updated successfully",
+      message:
+        updates.status === "SOLD"
+          ? "Property marked as SOLD and all images deleted successfully"
+          : "Property updated successfully",
       data: property,
     });
   } catch (error) {
@@ -176,6 +233,7 @@ const updateProperty = async (req, res) => {
     });
   }
 };
+
 
 // 5. Delete a property
 const deleteProperty = async (req, res) => {

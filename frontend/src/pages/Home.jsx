@@ -19,12 +19,11 @@ function Home() {
         setError("");
 
         const response = await propertyServices.getAllProperties();
-
         setProperties(response.data.data || []);
       } catch (err) {
         setError(
           err.response?.data?.message ||
-          "Unable to load properties. Please try again."
+            "Unable to load properties. Please try again."
         );
       } finally {
         setLoading(false);
@@ -55,7 +54,10 @@ function Home() {
         <Link to="/" className="brand">
           EstateX<span style={{ color: "#c5a878" }}>.</span>
         </Link>
-        <h1 className="hero-tag">Welcome back, {user?.name?.split(" ")[0] || "User"}!</h1>
+
+        <h1 className="hero-tag">
+          Welcome back, {user?.name?.split(" ")[0] || "User"}!
+        </h1>
 
         <div className="nav-links">
           <Link to="/">Home</Link>
@@ -91,8 +93,9 @@ function Home() {
             YOUR PROPERTY JOURNEY STARTS HERE
           </span>
 
-          <h1 >
-            Find a place<br />
+          <h1>
+            Find a place
+            <br />
             you'll love to <span>call home.</span>
           </h1>
 
@@ -114,7 +117,6 @@ function Home() {
             )}
           </div>
         </div>
-
       </section>
 
       {/* Property Listings Section */}
@@ -170,9 +172,18 @@ function Home() {
           <div className="property-grid">
             {properties.map((property) => (
               <div className="property-card" key={property._id}>
-                {/* Property Image Placeholder */}
+                {/* Property Image */}
                 <div className="property-image-placeholder">
-                  <span>Property Image</span>
+                  {property.images && property.images.length > 0 ? (
+                    <img
+                      src={property.images[0].url}
+                      alt={property.title}
+                      className="property-card-image"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span>Property Image</span>
+                  )}
                 </div>
 
                 <div className="property-card-content">
@@ -223,7 +234,6 @@ function Home() {
         )}
       </section>
 
-      
       {/* EstateX Footer */}
       <footer className="estatex-footer">
         <div className="footer-main">
@@ -231,6 +241,7 @@ function Home() {
             <Link to="/" className="footer-logo">
               EstateX<span>.</span>
             </Link>
+
             <p>
               Find your place. Make your move.
               Discover properties, connect with owners,
@@ -278,7 +289,9 @@ function Home() {
         </div>
 
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} EstateX. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} EstateX. All rights reserved.
+          </p>
 
           <div className="footer-bottom-links">
             <Link to="/">Privacy</Link>
@@ -287,7 +300,6 @@ function Home() {
           </div>
         </div>
       </footer>
-
     </div>
   );
 }

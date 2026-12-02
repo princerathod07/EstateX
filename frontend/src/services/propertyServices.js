@@ -1,3 +1,4 @@
+
 import api from "./api";
 
 const propertyServices = {
@@ -14,6 +15,24 @@ const propertyServices = {
     api.patch(`/properties/${id}`, propertyData),
 
   deleteProperty: (id) => api.delete(`/properties/${id}`),
+
+  // Upload multiple property images
+  uploadPropertyImages: (propertyId, images) => {
+    const formData = new FormData();
+
+    images.forEach((image) => {
+      formData.append("images", image);
+    });
+
+    return api.post(
+      `/properties/${propertyId}/images`,
+      formData
+    );
+  },
+
+  // Delete an existing property image
+  deletePropertyImage: (propertyId, imageId) =>
+    api.delete(`/properties/${propertyId}/images/${imageId}`),
 };
 
 export default propertyServices;

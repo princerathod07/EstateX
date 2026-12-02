@@ -2,15 +2,15 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: "http://localhost:5000",
-  headers: { "Content-Type": "application/json", },
 });
 
 api.interceptors.request.use(
   (config) => {
     const token = sessionStorage.getItem("estatex_token");
 
-    if (token)
+    if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
 
     return config;
   },
@@ -23,6 +23,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       sessionStorage.removeItem("estatex_token");
     }
+
     return Promise.reject(error);
   }
 );

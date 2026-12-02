@@ -78,6 +78,21 @@ const propertySchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    images: {
+      type: [
+        {
+          url: {
+            type: String,
+            required: true,
+          },
+          publicId: {
+            type: String,
+            required: true,
+          },
+        },
+      ],
+      default: [],
+    },
 
     status: {
       type: String,
