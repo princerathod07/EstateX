@@ -1,14 +1,16 @@
 const path = require("path");
+const webpack = require("webpack");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
 module.exports = {
-  mode: "development",
+  mode: process.env.NODE_ENV === "production" ? "production" : "development",
   entry: "./src/index.jsx",
 
   output: {
     path: path.resolve(__dirname, "dist"),
-    filename: "bundle.js",
-    clean: true
+    filename: "[name].[contenthash].js",
+    publicPath: "/",
+    clean: true,
   },
 
   module: {
@@ -16,27 +18,34 @@ module.exports = {
       {
         test: /\.(js|jsx)$/,
         exclude: /node_modules/,
-        use: {
-          loader: "babel-loader"
-        }
+        use: { loader: "babel-loader" },
       },
-    ]
+      {
+        test: /\.css$/i,
+        use: ["style-loader", "css-loader"],
+      },
+    ],
   },
 
   resolve: {
-    extensions: [".js", ".jsx"]
+    extensions: [".js", ".jsx"],
   },
 
   plugins: [
     new HtmlWebpackPlugin({
-      template: "./public/index.html"
-    })
+      template: "./public/index.html",
+    }),
+    new webpack.DefinePlugin({
+      "process.env.REACT_APP_API_URL": JSON.stringify(
+        process.env.REACT_APP_API_URL || "http://localhost:5000"
+      ),
+    }),
   ],
 
   devServer: {
     port: 3000,
     open: true,
     hot: true,
-    historyApiFallback: true
-  }
+    historyApiFallback: true,
+  },
 };

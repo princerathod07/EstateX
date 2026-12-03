@@ -32,6 +32,7 @@ function Home() {
   const [activeMaxPrice, setActiveMaxPrice] = useState("");
 
   const [sortOption, setSortOption] = useState("newest");
+  const [reloadKey, setReloadKey] = useState(0);
   // Fetch properties whenever the active search changes
   useEffect(() => {
     const fetchProperties = async () => {
@@ -86,7 +87,8 @@ function Home() {
     activeMinPrice,
     activeMaxPrice,
     selectedConfiguration,
-    sortOption
+    sortOption,
+    reloadKey
   ]);
 
   const handleSearch = (e) => {
@@ -149,9 +151,11 @@ function Home() {
           EstateX<span style={{ color: "#c5a878" }}>.</span>
         </Link>
 
-        <h1 className="hero-tag">
-          Welcome back, {user?.name?.split(" ")[0] || "User"}!
-        </h1>
+        {isAuthenticated && (
+          <span className="hero-tag">
+            Welcome back, {user?.name?.split(" ")[0] || "User"}!
+          </span>
+        )}
 
         <div className="nav-links">
           {isAuthenticated ? (
@@ -232,7 +236,7 @@ function Home() {
         <div className="property-section-header">
           <div>
             <span className="hero-tag">EXPLORE ESTATEX</span>
-            <h2>Discover Our Properties</h2>
+            <h2>Discover Properties</h2>
             <p>
               Find your perfect property from our latest listings.
             </p>
@@ -392,10 +396,9 @@ function Home() {
             <p>{error}</p>
 
             <button
+              type="button"
               className="btn btn-primary"
-              onClick={() => {
-                  setActiveSearch(searchInput);
-                }}
+              onClick={() => setReloadKey((prev) => prev + 1)}
             >
               Try Again
             </button>
@@ -509,7 +512,7 @@ function Home() {
             </p>
           </div>
 
-          <div className="footer-column">
+          <div className="footer-column" id="about">
             <h3>Support</h3>
             <Link to="/">Help Center</Link>
             <Link to="/">Contact Us</Link>

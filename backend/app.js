@@ -12,6 +12,7 @@ const offerRoutes = require("./routes/offerRoutes");
 const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
+const multer = require("multer");
 
 const app = express();
 app.set("etag", false);
@@ -36,6 +37,29 @@ app.use((req, res)=>{
     res.status(404).json({
         msg:"Api not found"
     })
+});
+
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({
+      success: false,
+      message:
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Each image must be smaller than 5 MB."
+          : err.code === "LIMIT_FILE_COUNT"
+          ? "You can upload a maximum of 10 images at once."
+          : err.message,
+    });
+  }
+
+  if (err) {
+    return res.status(err.statusCode || 400).json({
+      success: false,
+      message: err.message || "Request failed.",
+    });
+  }
+
+  next();
 });
 
 module.exports = app;

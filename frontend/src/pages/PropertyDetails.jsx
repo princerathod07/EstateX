@@ -30,7 +30,39 @@ function PropertyDetails() {
 
         const response = await propertyServices.getPropertyById(id);
 
-        setProperty(response.data.data);
+        const propertyData = response.data.data;
+
+        setProperty(propertyData);
+
+        try {
+          const existingViewed = JSON.parse(
+            localStorage.getItem("estatex_recently_viewed") || "[]"
+          );
+
+          const viewedProperty = {
+            _id: propertyData._id,
+            title: propertyData.title,
+            city: propertyData.city,
+            state: propertyData.state,
+            price: propertyData.price,
+            propertyType: propertyData.propertyType,
+            image: propertyData.images?.[0]?.url || "",
+          };
+
+          const updatedViewed = [
+            viewedProperty,
+            ...existingViewed.filter(
+              (item) => item._id !== propertyData._id
+            ),
+          ].slice(0, 3);
+
+          localStorage.setItem(
+            "estatex_recently_viewed",
+            JSON.stringify(updatedViewed)
+          );
+        } catch (storageError) {
+          console.error("Unable to save recently viewed property:", storageError);
+        }
         setActiveImageIndex(0);
       } catch (err) {
         setError(
@@ -321,17 +353,23 @@ function PropertyDetails() {
               </button>
             )}
 
-            {/* Admin / Other account */}
-            {property.status === "AVAILABLE" &&
-              user?.role !== "USER" && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled
-                >
-                  Contact Owner
-                </button>
-              )}
+            {/* Logged-out guest */}
+            {property.status === "AVAILABLE" && !user && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleContactOwner}
+            >
+              Sign In to Contact Owner
+            </button>
+          )}
+
+          {/* Admin / non-USER account */}
+          {property.status === "AVAILABLE" && user && user.role !== "USER" && (
+            <button type="button" className="btn btn-secondary" disabled>
+              Admin View Only
+            </button>
+          )}
           </aside>
         </section>
       </main>

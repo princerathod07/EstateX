@@ -244,10 +244,9 @@ const availableOfferInquiries = inquiries.filter((inquiry) => {
           EstateX<span style={{ color: "#c5a878" }}>.</span>
         </Link>
 
-        <div className="nav-links">
-          <Link to="/">Home</Link>
-          <Link to="/dashboard">Dashboard</Link>
-        </div>
+        <Link to="/dashboard" className="btn btn-secondary">
+          Back to Dashboard
+        </Link>
       </nav>
 
       <main className="transactions-container">

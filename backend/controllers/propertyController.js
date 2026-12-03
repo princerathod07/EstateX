@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 const Property = require("../models/property");
 const cloudinary = require("../config/cloudinary");
+const Favorite = require("../models/Favourite");
+const Inquiry = require("../models/Inquiry");
+const SiteVisit = require("../models/SiteVisit");
+const Offer = require("../models/Offer");
+const Notification = require("../models/Notification");
 
 const { getMatchingBuyers } = require("../services/propertyMatchingService");
 const { createNotification } = require("../services/notificationService");
@@ -422,7 +427,7 @@ const deleteProperty = async (req, res) => {
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id))
-      return res.status(400).json({message: "Invalid property ID"});
+      return res.status(400).json({ message: "Invalid property ID" });
 
     const property = await Property.findOne({
       _id: id,
@@ -430,14 +435,34 @@ const deleteProperty = async (req, res) => {
     });
 
     if (!property)
-      return res.status(404).json({message: "Property not found or you are not the owner",});
+      return res.status(404).json({ message: "Property not found or you are not the owner" });
 
     if (property.status === "SOLD")
-      return res.status(403).json({message: "Sold properties cannot be deleted",});
+      return res.status(403).json({ message: "Sold properties cannot be deleted" });
 
+    // 1. Delete images from Cloudinary
+    for (const image of property.images) {
+      const result = await cloudinary.uploader.destroy(image.publicId, {
+        resource_type: "image",
+      });
+      if (result.result !== "ok" && result.result !== "not found") {
+        return res.status(502).json({
+          message: "Unable to delete all property images. Please retry.",
+        });
+      }
+    }
+
+    // 2. Delete the property and clean up related documents
     await property.deleteOne();
+    await Promise.all([
+      Favorite.deleteMany({ property: id }),
+      Inquiry.deleteMany({ property: id }),
+      SiteVisit.deleteMany({ property: id }),
+      Offer.deleteMany({ property: id }),
+      Notification.deleteMany({ relatedProperty: id }),
+    ]);
 
-    return res.status(200).json({message: "Property deleted successfully",});
+    return res.status(200).json({ message: "Property deleted successfully" });
   } catch (error) {
     return res.status(500).json({
       message: "Failed to delete property",
