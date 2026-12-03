@@ -8,8 +8,9 @@ const createNotification = async ({
   message,
   relatedProperty = null,
   relatedUser = null,
+  relatedSiteVisit = null,
+  relatedOffer = null,
 }) => {
-  // Step 1: Save notification in MongoDB
   const notification = await Notification.create({
     recipient,
     type,
@@ -17,19 +18,15 @@ const createNotification = async ({
     message,
     relatedProperty,
     relatedUser,
+    relatedSiteVisit,
+    relatedOffer,
   });
 
-  // Step 2: Send real-time notification
-  // Failure here must not affect the saved notification.
   try {
     const io = getIO();
-
-    io.to(recipient.toString()).emit(
-      "newNotification",
-      notification
-    );
+    io.to(recipient.toString()).emit("newNotification", notification);
   } catch (error) {
-    console.error("Real-time notification delivery failed:", error.message);
+    console.error("Socket notification delivery failed:", error.message);
   }
 
   return notification;

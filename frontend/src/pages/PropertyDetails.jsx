@@ -1,14 +1,26 @@
+
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import {
+  Link,
+  useParams,
+  useNavigate,
+} from "react-router-dom";
+
+import { useAuth } from "../context/authContext";
+import InquiryForm from "../components/InquiryForm";
 import propertyServices from "../services/propertyServices";
 
 function PropertyDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
+
+  const { user } = useAuth();
 
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [showInquiryForm, setShowInquiryForm] = useState(false);
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -17,6 +29,7 @@ function PropertyDetails() {
         setError("");
 
         const response = await propertyServices.getPropertyById(id);
+
         setProperty(response.data.data);
         setActiveImageIndex(0);
       } catch (err) {
@@ -55,6 +68,18 @@ function PropertyDetails() {
     );
   };
 
+  const handleContactOwner = () => {
+    const token = sessionStorage.getItem("estatex_token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    setShowInquiryForm(true);
+  };
+
+  // Loading state
   if (loading) {
     return (
       <div className="property-details-status">
@@ -64,11 +89,13 @@ function PropertyDetails() {
     );
   }
 
+  // Error state
   if (error || !property) {
     return (
       <div className="property-details-status">
         <h2>Property Not Found</h2>
         <p>{error || "This property may no longer be available."}</p>
+
         <Link to="/" className="btn btn-primary">
           Back to Homepage
         </Link>
@@ -76,8 +103,20 @@ function PropertyDetails() {
     );
   }
 
+  const isOwner =
+    user &&
+    property.owner?._id &&
+    user._id &&
+    property.owner._id.toString() === user._id.toString();
+
+  const canContactOwner =
+    property.status === "AVAILABLE" &&
+    user?.role === "USER" &&
+    !isOwner;
+
   return (
     <div className="property-details-page">
+      {/* Navigation */}
       <nav className="site-nav">
         <Link to="/" className="brand">
           EstateX<span style={{ color: "#c5a878" }}>.</span>
@@ -137,7 +176,9 @@ function PropertyDetails() {
               <div className="property-gallery-empty">
                 <span className="gallery-empty-icon">⌂</span>
                 <h3>No Property Images Available</h3>
-                <p>Images for this property have not been uploaded yet.</p>
+                <p>
+                  Images for this property have not been uploaded yet.
+                </p>
               </div>
             )}
           </div>
@@ -210,11 +251,13 @@ function PropertyDetails() {
               </div>
             </div>
 
+            {/* Description */}
             <div className="property-description-section">
               <h2>About This Property</h2>
               <p>{property.description}</p>
             </div>
 
+            {/* Amenities */}
             {property.amenities?.length > 0 && (
               <div className="property-amenities-section">
                 <h2>Amenities</h2>
@@ -228,6 +271,7 @@ function PropertyDetails() {
             )}
           </div>
 
+          {/* Property Owner */}
           <aside className="property-owner-card">
             <h3>Property Owner</h3>
 
@@ -244,16 +288,61 @@ function PropertyDetails() {
               more.
             </p>
 
-            <button
-              className="btn btn-primary"
-              disabled
-              title="Inquiry functionality will be added in Module 13"
-            >
-              Contact Owner (Coming Soon)
-            </button>
+            {/* Sold Property */}
+            {property.status === "SOLD" && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled
+              >
+                Property Sold
+              </button>
+            )}
+
+            {/* Owner Viewing Own Property */}
+            {isOwner && property.status === "AVAILABLE" && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled
+              >
+                Your Listing
+              </button>
+            )}
+
+            {/* Buyer Contact Owner */}
+            {canContactOwner && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleContactOwner}
+              >
+                Contact Owner
+              </button>
+            )}
+
+            {/* Admin / Other account */}
+            {property.status === "AVAILABLE" &&
+              user?.role !== "USER" && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled
+                >
+                  Contact Owner
+                </button>
+              )}
           </aside>
         </section>
       </main>
+
+      {/* Inquiry Form Modal */}
+      {showInquiryForm && (
+        <InquiryForm
+          property={property}
+          onClose={() => setShowInquiryForm(false)}
+        />
+      )}
     </div>
   );
 }

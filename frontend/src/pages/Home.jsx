@@ -6,6 +6,7 @@ import Register from "./Register";
 import { useAuth } from "../context/authContext";
 import propertyServices from "../services/propertyServices";
 import NotificationBell from "../components/NotificationBell";
+import FavoriteButton from "../components/FavoriteButton";
 
 function Home() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -443,6 +444,11 @@ function Home() {
                   ) : (
                     <span>Property Image</span>
                   )}
+
+                  {/* Favourite Star Button */}
+                  {property.status === "AVAILABLE" && (
+                    <FavoriteButton propertyId={property._id} />
+                  )}
                 </div>
 
                 <div className="property-card-content">
@@ -461,16 +467,13 @@ function Home() {
                   </h2>
 
                   <div className="property-details">
-                    {property.propertyConfiguration !==
-                      "Not Applicable" && (
+                    {property.propertyConfiguration !== "Not Applicable" && (
                       <span>{property.propertyConfiguration}</span>
                     )}
 
                     <span>
                       {property.area}{" "}
-                      {property.areaUnit === "SQ_FT"
-                        ? "sq. ft."
-                        : "sq. m."}
+                      {property.areaUnit === "SQ_FT" ? "sq. ft." : "sq. m."}
                     </span>
                   </div>
 

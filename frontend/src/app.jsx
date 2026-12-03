@@ -9,6 +9,10 @@ import AddProperty from "./pages/AddProperty";
 import PropertyDetails from "./pages/PropertyDetails";
 import MyListings from "./pages/MyListings";
 import EditProperty from "./pages/EditProperty";
+import SavedProperties from "./pages/SavedProperties";
+import MyInquiries from "./pages/MyInquiries";
+import ReceivedInquiries from "./pages/ReceivedInquiries";
+import Transactions from "./pages/Transactions";
 
 function App() {
   return (
@@ -55,6 +59,39 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["USER"]}>
               <EditProperty />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/saved-properties"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <SavedProperties />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-inquiries"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <MyInquiries />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/received-inquiries"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <ReceivedInquiries />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/transactions"
+          element={
+            <ProtectedRoute allowedRoles={["USER"]}>
+              <Transactions />
             </ProtectedRoute>
           }
         />

@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
@@ -15,6 +16,10 @@ const notificationSchema = new mongoose.Schema(
         "NEW_MATCHING_PROPERTY",
         "NEW_INQUIRY",
         "NEW_MESSAGE",
+        "SITE_VISIT_REQUEST",
+        "SITE_VISIT_UPDATE",
+        "NEW_OFFER",
+        "OFFER_UPDATE",
       ],
       required: true,
     },
@@ -43,14 +48,26 @@ const notificationSchema = new mongoose.Schema(
       default: null,
     },
 
+    relatedSiteVisit: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SiteVisit",
+      default: null,
+    },
+
+    relatedOffer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Offer",
+      default: null,
+    },
+
     isRead: {
       type: Boolean,
       default: false,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-module.exports = mongoose.model("Notification", notificationSchema);
+module.exports =
+  mongoose.models.Notification ||
+  mongoose.model("Notification", notificationSchema);

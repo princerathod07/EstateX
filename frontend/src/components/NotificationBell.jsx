@@ -134,6 +134,9 @@ function NotificationBell() {
         setError("Property details are unavailable.");
       }
     }
+    if (notification.type === "NEW_INQUIRY") {
+      navigate("/received-inquiries");
+    }
   };
 
   // Mark all notifications as read

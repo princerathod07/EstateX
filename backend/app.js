@@ -5,6 +5,10 @@ const profileRoutes = require("./routes/profileRoutes");
 const propertyRoutes = require("./routes/propertyRoutes");
 const preferenceRoutes = require("./routes/preferenceRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const favoriteRoutes = require("./routes/favoriteRoutes");
+const inquiryRoutes = require("./routes/inquiryRoutes");
+const siteVisitRoutes = require("./routes/siteVisitRoutes");
+const offerRoutes = require("./routes/offerRoutes");
 const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
@@ -23,6 +27,10 @@ app.use("/profile", profileRoutes);
 app.use("/properties", propertyRoutes);
 app.use("/preferences", preferenceRoutes);
 app.use("/notifications", notificationRoutes);
+app.use("/favorites", favoriteRoutes);
+app.use("/inquiries", inquiryRoutes);
+app.use("/site-visits", siteVisitRoutes);
+app.use("/offers", offerRoutes);
 
 app.use((req, res)=>{
     res.status(404).json({

@@ -954,7 +954,7 @@ a {
 .property-owner-card .btn {
   width: 100%;
   opacity: 0.7;
-  cursor: not-allowed;
+  cursor:grab;
 }
 
 .property-details-status {
@@ -2966,5 +2966,848 @@ a {
   .dashboard-user-info {
     flex-wrap: wrap;
     gap: 12px;
+  }
+}
+
+/* =========================================
+   FAVOURITE STAR BUTTON
+========================================= */
+
+.property-card-image-wrapper {
+  position: relative;
+}
+
+.favorite-button-wrapper {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+}
+
+.favorite-button {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  transition: 0.2s ease;
+}
+
+.favorite-button:hover {
+  color: #e5a000;
+  transform: scale(1.1);
+}
+
+.favorite-button.is-favorite {
+  color: #f5b301;
+}
+
+.favorite-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.favorite-error {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+/* =========================================
+   SAVED PROPERTIES PAGE
+========================================= */
+
+.saved-properties-page {
+  max-width: 1200px;
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.saved-properties-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.saved-properties-header h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+}
+
+.saved-properties-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.saved-back-link,
+.saved-empty-state a {
+  display: inline-block;
+  padding: 11px 18px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.saved-properties-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(260px, 1fr)
+  );
+  gap: 24px;
+}
+
+.saved-property-card {
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.saved-property-image,
+.saved-property-placeholder {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+
+.saved-property-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.saved-property-content {
+  padding: 18px;
+}
+
+.saved-property-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.saved-property-type,
+.saved-sold-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.saved-property-type {
+  color: #2563eb;
+}
+
+.saved-sold-label {
+  color: #dc2626;
+}
+
+.saved-property-content h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.saved-property-content h2 a {
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.saved-property-content p {
+  margin-bottom: 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.saved-property-content strong {
+  color: #0f172a;
+  font-size: 19px;
+}
+
+.saved-property-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.saved-property-actions a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.saved-property-actions button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.saved-empty-state {
+  padding: 60px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.saved-empty-state p {
+  margin-bottom: 22px;
+  color: #64748b;
+}
+
+.saved-error {
+  margin-bottom: 18px;
+  color: #dc2626;
+}
+
+@media (max-width: 600px) {
+  .saved-properties-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .saved-properties-page {
+    padding: 28px 16px;
+  }
+}
+
+
+/* Inquiry modal */
+
+.inquiry-modal-overlay {
+  z-index: 1000;
+}
+
+.inquiry-modal {
+  width: min(520px, 94%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 26px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+.inquiry-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.inquiry-modal-header h2 {
+  margin: 0 0 6px;
+}
+
+.inquiry-modal-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.inquiry-close-button {
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.inquiry-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inquiry-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}
+
+.inquiry-modal textarea:focus {
+  outline: none;
+  border-color: #c5a878;
+}
+
+.inquiry-character-count {
+  text-align: right;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.inquiry-error {
+  color: #dc2626;
+  background: #fef2f2;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.inquiry-success {
+  color: #15803d;
+  background: #f0fdf4;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+/* Inquiry pages */
+
+.inquiries-page {
+  max-width: 1150px;
+  min-height: 75vh;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.inquiries-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.inquiries-page-header h1 {
+  margin: 0 0 8px;
+}
+
+.inquiries-page-header p {
+  color: #64748b;
+  margin: 0;
+}
+
+.inquiries-list {
+  display: grid;
+  gap: 20px;
+}
+
+.inquiry-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.inquiry-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.inquiry-card-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.inquiry-card-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.inquiry-status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.inquiry-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.inquiry-status.contacted {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.inquiry-status.closed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.inquiry-property-price {
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.inquiry-message,
+.inquiry-owner-details,
+.inquiry-buyer-details {
+  margin: 16px 0;
+  padding: 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.inquiry-message p,
+.inquiry-owner-details p,
+.inquiry-buyer-details p {
+  margin: 8px 0 0;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.inquiry-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.inquiry-card-footer small {
+  color: #64748b;
+  margin-right: auto;
+}
+
+.inquiry-card-footer a {
+  color: #a17c43;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.inquiry-delete-button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+  font: inherit;
+}
+
+.inquiry-status-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.inquiry-status-controls select {
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.inquiries-empty {
+  text-align: center;
+  padding: 65px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+.inquiries-empty p {
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 650px) {
+  .inquiries-page {
+    padding: 25px 15px;
+  }
+
+  .inquiries-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inquiry-card-header {
+    flex-direction: column;
+  }
+
+  .inquiry-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inquiry-card-footer small {
+    margin-right: 0;
+  }
+
+  .inquiry-status-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+
+/* Module 15 - Site Visits and Offer Negotiation */
+
+.transactions-page {
+  min-height: 100vh;
+  background: #f7f7f8;
+}
+
+.transactions-container {
+  max-width: 1150px;
+  margin: 35px auto;
+  padding: 0 24px 50px;
+}
+
+.transactions-header {
+  margin-bottom: 25px;
+}
+
+.transactions-header h1 {
+  margin-bottom: 8px;
+}
+
+.transactions-header p {
+  color: #777;
+}
+
+.transaction-tabs {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 25px;
+}
+
+.transaction-tabs button {
+  padding: 13px 20px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: #666;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.transaction-tabs button.active {
+  color: #222;
+  border-bottom-color: #c5a878;
+}
+
+.transaction-section-heading {
+  margin-bottom: 20px;
+}
+
+.transaction-section-heading h2 {
+  margin-bottom: 6px;
+}
+
+.transaction-section-heading p {
+  color: #777;
+}
+
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 620px;
+  padding: 22px;
+  margin-bottom: 30px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+}
+
+.transaction-form h3 {
+  margin: 0 0 8px;
+}
+
+.transaction-form label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #444;
+}
+
+.transaction-form input,
+.transaction-form select,
+.transaction-reschedule input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  background: #fff;
+  outline: none;
+}
+
+.transaction-form input:focus,
+.transaction-form select:focus,
+.transaction-reschedule input:focus {
+  border-color: #c5a878;
+}
+
+.transaction-form button {
+  align-self: flex-start;
+  margin-top: 5px;
+}
+
+.transaction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.transaction-card {
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+}
+
+.transaction-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.transaction-card-header h3 {
+  margin: 0 0 6px;
+}
+
+.transaction-card-header p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.transaction-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #eee;
+  color: #555;
+}
+
+.transaction-status.pending {
+  background: #fff3d8;
+  color: #946200;
+}
+
+.transaction-status.rescheduled,
+.transaction-status.countered {
+  background: #e9e9ff;
+  color: #4545a5;
+}
+
+.transaction-status.accepted {
+  background: #e0f4e8;
+  color: #237744;
+}
+
+.transaction-status.rejected {
+  background: #fbe5e5;
+  color: #b33131;
+}
+
+.transaction-details {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.transaction-details p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.transaction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.transaction-reschedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.transaction-reschedule input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.transaction-reschedule button {
+  flex-shrink: 0;
+}
+
+.btn-outline {
+  padding: 10px 15px;
+  border: 1px solid #c5a878;
+  border-radius: 6px;
+  background: #fff;
+  color: #725b32;
+  cursor: pointer;
+}
+
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.transaction-empty {
+  padding: 45px 20px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+}
+
+.transaction-empty h3 {
+  margin-bottom: 8px;
+}
+
+.transaction-empty p {
+  color: #888;
+}
+
+.transaction-alert {
+  padding: 12px 15px;
+  margin-bottom: 16px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.transaction-alert.error {
+  color: #a52a2a;
+  background: #fce8e8;
+}
+
+.transaction-alert.success {
+  color: #237744;
+  background: #e5f5eb;
+}
+
+.transactions-status {
+  padding: 60px 20px;
+  text-align: center;
+  color: #777;
+}
+
+/* Offer negotiation history */
+
+.offer-current-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background: #f8f5ef;
+}
+
+.offer-current-amount span {
+  color: #777;
+  font-size: 13px;
+}
+
+.offer-current-amount strong {
+  font-size: 22px;
+  color: #292929;
+}
+
+.offer-history {
+  margin-bottom: 18px;
+}
+
+.offer-history h4 {
+  margin-bottom: 12px;
+}
+
+.offer-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.offer-history-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.offer-history-item small {
+  color: #888;
+  font-size: 12px;
+}
+
+.offer-history-item > strong {
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .transactions-container {
+    padding: 0 14px 30px;
+  }
+
+  .transaction-card {
+    padding: 16px;
+  }
+
+  .transaction-card-header {
+    flex-direction: column;
+  }
+
+  .transaction-reschedule {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .transaction-reschedule button {
+    width: 100%;
+  }
+
+  .offer-history-item {
+    align-items: flex-start;
+  }
+
+  .transaction-tabs button {
+    padding: 12px 10px;
+    font-size: 13px;
   }
 }

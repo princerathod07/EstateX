@@ -10,6 +10,7 @@ function MyListings() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [showAddProperty, setShowAddProperty] = useState(false);
+  const [updatingProperty, setUpdatingProperty] = useState("");
 
   const fetchMyListings = async () => {
     try {
@@ -32,12 +33,49 @@ function MyListings() {
     fetchMyListings();
   }, []);
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat("en-IN", {
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(price);
+
+  const handleMarkAsSold = async (property) => {
+    if (property.status !== "AVAILABLE") return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to mark "${property.title}" as SOLD?\n\nThis action cannot be undone. The property will disappear from public listings, and its uploaded images will be deleted.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setUpdatingProperty(property._id);
+      setError("");
+      setMessage("");
+
+      await propertyServices.updateProperty(property._id, {
+        status: "SOLD",
+      });
+
+      setProperties((previous) =>
+        previous.map((item) =>
+          item._id === property._id
+            ? { ...item, status: "SOLD", images: [] }
+            : item
+        )
+      );
+
+      setMessage("Property successfully marked as SOLD.");
+      setTimeout(() => setMessage(""), 3000);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to update property status."
+      );
+    } finally {
+      setUpdatingProperty("");
+    }
   };
 
   const handleDelete = async (propertyId) => {
@@ -50,18 +88,15 @@ function MyListings() {
     try {
       await propertyServices.deleteProperty(propertyId);
 
-      setProperties((previousProperties) =>
-        previousProperties.filter(
-          (property) => property._id !== propertyId
-        )
+      setProperties((previous) =>
+        previous.filter((property) => property._id !== propertyId)
       );
 
       setMessage("Property listing deleted successfully.");
       setTimeout(() => setMessage(""), 3000);
     } catch (err) {
-      alert(
-        err.response?.data?.message ||
-          "Unable to delete property."
+      setError(
+        err.response?.data?.message || "Unable to delete property."
       );
     }
   };
@@ -155,91 +190,102 @@ function MyListings() {
           </div>
 
           <div className="my-listings-grid">
-            {properties.map((property) => (
-              <div className="my-listing-card" key={property._id}>
-                <div className="my-listing-image">
-                  {property.images && property.images.length > 0 ? (
-                    <img
-                      src={property.images[0].url}
-                      alt={property.title}
-                      className="my-listing-card-image"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="my-listing-image-placeholder">
-                      Property Image
-                    </span>
-                  )}
+            {properties.map((property) => {
+              const isSold = property.status === "SOLD";
+              const isUpdating = updatingProperty === property._id;
 
-                  <span
-                    className={`listing-status ${
-                      property.status === "SOLD"
-                        ? "sold"
-                        : "available"
-                    }`}
-                  >
-                    {property.status}
-                  </span>
-                </div>
-
-                <div className="my-listing-content">
-                  <span className="property-type">
-                    {property.propertyType}
-                  </span>
-
-                  <h3>{property.title}</h3>
-
-                  <p className="property-location">
-                    {property.city}, {property.state}
-                  </p>
-
-                  <h2>{formatPrice(property.price)}</h2>
-
-                  <div className="my-listing-details">
-                    <span>{property.propertyConfiguration}</span>
-                    <span>
-                      {property.area}{" "}
-                      {property.areaUnit === "SQ_FT"
-                        ? "sq. ft."
-                        : "sq. m."}
-                    </span>
-                  </div>
-
-                  <div className="my-listing-actions">
-                    <Link
-                      to={`/property/${property._id}`}
-                      className="btn btn-secondary"
-                    >
-                      View
-                    </Link>
-
-                    {property.status === "AVAILABLE" && (
-                      <>
-                        <Link
-                          to={`/edit-property/${property._id}`}
-                          className="btn btn-primary"
-                        >
-                          Edit
-                        </Link>
-
-                        <button
-                          className="btn btn-delete"
-                          onClick={() => handleDelete(property._id)}
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
-
-                    {property.status === "SOLD" && (
-                      <span className="sold-readonly">
-                        Read Only
+              return (
+                <div className="my-listing-card" key={property._id}>
+                  <div className="my-listing-image">
+                    {property.images?.length > 0 ? (
+                      <img
+                        src={property.images[0].url}
+                        alt={property.title}
+                        className="my-listing-card-image"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="my-listing-image-placeholder">
+                        Property Image
                       </span>
                     )}
+
+                    {isSold ? (
+                      <span className="listing-status sold">
+                        SOLD
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="listing-status available listing-status-toggle"
+                        disabled={isUpdating}
+                        onClick={() => handleMarkAsSold(property)}
+                        title="Click to mark this property as sold"
+                      >
+                        {isUpdating ? "UPDATING..." : "AVAILABLE"}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="my-listing-content">
+                    <span className="property-type">
+                      {property.propertyType}
+                    </span>
+
+                    <h3>{property.title}</h3>
+
+                    <p className="property-location">
+                      {property.city}, {property.state}
+                    </p>
+
+                    <h2>{formatPrice(property.price)}</h2>
+
+                    <div className="my-listing-details">
+                      <span>{property.propertyConfiguration}</span>
+                      <span>
+                        {property.area}{" "}
+                        {property.areaUnit === "SQ_FT"
+                          ? "sq. ft."
+                          : "sq. m."}
+                      </span>
+                    </div>
+
+                    <div className="my-listing-actions">
+                      <Link
+                        to={`/property/${property._id}`}
+                        className="btn btn-secondary"
+                      >
+                        View
+                      </Link>
+
+                      {!isSold && (
+                        <>
+                          <Link
+                            to={`/edit-property/${property._id}`}
+                            className="btn btn-primary"
+                          >
+                            Edit
+                          </Link>
+
+                          <button
+                            className="btn btn-delete"
+                            onClick={() => handleDelete(property._id)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+
+                      {isSold && (
+                        <span className="sold-readonly">
+                          Read Only
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
