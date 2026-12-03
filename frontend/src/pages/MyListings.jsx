@@ -128,16 +128,18 @@ function MyListings() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setShowAddProperty(true)}
-        >
-          + Add Property
-        </button>
-        <Link to="/dashboard" className="btn btn-secondary">
-          Back to Dashboard
-        </Link>
+        <div className="my-listings-header-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowAddProperty(true)}
+          >
+            + Add Property
+          </button>
+          <Link to="/dashboard" className="btn btn-secondary">
+            Back to Dashboard
+          </Link>
+        </div>
       </div>
 
       {message && (

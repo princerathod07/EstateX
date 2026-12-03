@@ -464,6 +464,7 @@ function EditProperty() {
           <textarea
             className="form-control"
             name="description"
+            minLength={20}
             value={formData.description}
             onChange={handleChange}
             rows="5"

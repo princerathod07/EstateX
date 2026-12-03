@@ -7,6 +7,7 @@ import { useAuth } from "../context/authContext";
 import propertyServices from "../services/propertyServices";
 import NotificationBell from "../components/NotificationBell";
 import FavoriteButton from "../components/FavoriteButton";
+import Footer from "../components/Footer";
 
 function Home() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -290,7 +291,7 @@ function Home() {
         <div className="property-filter-container">
 
           {/* Property Type Filter */}
-          <div className="property-filter-row">
+          <div className="filter-field">
             <label htmlFor="propertyType">Property Type:</label>
 
             <select
@@ -480,7 +481,7 @@ function Home() {
                     </span>
                   </div>
 
-                  <p className="property-description">
+                  <p className="property-description line-clamp-2">
                     {property.description}
                   </p>
 
@@ -497,72 +498,7 @@ function Home() {
         )}
       </section>
 
-      {/* EstateX Footer */}
-      <footer className="estatex-footer">
-        <div className="footer-main">
-          <div className="footer-brand">
-            <Link to="/" className="footer-logo">
-              EstateX<span>.</span>
-            </Link>
-
-            <p>
-              Find your place. Make your move.
-              Discover properties, connect with owners,
-              and make smarter real estate decisions.
-            </p>
-          </div>
-
-          <div className="footer-column" id="about">
-            <h3>Support</h3>
-            <Link to="/">Help Center</Link>
-            <Link to="/">Contact Us</Link>
-            <Link to="/">FAQs</Link>
-            <Link to="/">Report an Issue</Link>
-          </div>
-
-          <div className="footer-column">
-            <h3>Discover</h3>
-            <Link to="/">Browse Properties</Link>
-            <Link to="/">Popular Locations</Link>
-            <Link to="/">Property Types</Link>
-            <Link to="/">Latest Listings</Link>
-          </div>
-
-          <div className="footer-column">
-            <h3>For Property Owners</h3>
-            <Link to="/add-property">List Your Property</Link>
-            <Link to="/my-listings">Manage Listings</Link>
-            <Link to="/dashboard">Owner Dashboard</Link>
-          </div>
-
-          <div className="footer-column">
-            <h3>About EstateX</h3>
-            <Link to="/">About Us</Link>
-            <Link to="/">Our Mission</Link>
-            <Link to="/">Careers</Link>
-            <Link to="/">How It Works</Link>
-          </div>
-
-          <div className="footer-column">
-            <h3>Terms & Policies</h3>
-            <Link to="/">Privacy Policy</Link>
-            <Link to="/">Terms of Service</Link>
-            <Link to="/">Cookie Policy</Link>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <p>
-            © {new Date().getFullYear()} EstateX. All rights reserved.
-          </p>
-
-          <div className="footer-bottom-links">
-            <Link to="/">Privacy</Link>
-            <Link to="/">Terms</Link>
-            <Link to="/">Contact</Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
       {authModal && (
         <div
           className="auth-modal-overlay"

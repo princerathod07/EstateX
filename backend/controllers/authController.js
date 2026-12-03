@@ -55,9 +55,9 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-        const normalizedEmail = email.toLowerCase().trim();
     if (!email || !password)
       return res.status(400).json({message: "Email and password are required"});
+    const normalizedEmail = email.toLowerCase().trim();
     const user = await User.findOne({email: normalizedEmail}).select("+password");
     if (!user)
       return res.status(401).json({message: "Invalid email or password"});

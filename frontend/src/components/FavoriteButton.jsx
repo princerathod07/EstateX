@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import favoriteServices from "../services/favoriteServices";
+import {Star} from "lucide-react";
 
 const FavoriteButton = ({
   propertyId,
@@ -111,7 +112,7 @@ const FavoriteButton = ({
             : "Add to favourites"
         }
       >
-        {loading ? "..." : isFavorite ? "★" : "☆"}
+        {loading ? "..." : <Star size={18} fill={isFavorite ? "currentColor" : "none"} />}
       </button>
 
       {error && (
