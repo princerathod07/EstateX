@@ -46,10 +46,19 @@ function Register({ modal = false, onClose, onSwitch }) {
 
     try {
       const res = await register(formData);
-      setVerificationSentTo(res.email || formData.email);
+      if (res.requiresOtp) {
+        setOtpChallenge(res);
+      } else if (res.token && res.data) {
+        handleOtpSuccess(res.data);
+      } else {
+        setVerificationSentTo(res.email || formData.email);
+      }
     } catch (err) {
       setError(
-        err.response?.data?.message || "Registration failed. Please try again."
+        err.response?.data?.message ||
+          (err.code === "ECONNABORTED"
+            ? "Request timed out. Please try again."
+            : "Registration failed. Please try again.")
       );
     } finally {
       setLoading(false);

@@ -1,19 +1,143 @@
 const nodemailer = require("nodemailer");
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: process.env.SMTP_SECURE === "true",
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+let smtpTransporter = null;
+
+const getSmtpTransporter = () => {
+  if (smtpTransporter) return smtpTransporter;
+
+  smtpTransporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === "true",
+    pool: true,
+    maxConnections: 5,
+    maxMessages: 100,
+    family: 4,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+  });
+
+  return smtpTransporter;
+};
+
+const parseSender = () => {
+  const rawFrom = (process.env.EMAIL_FROM || process.env.SMTP_USER || "").trim();
+  const match = rawFrom.match(/^(?:"?([^"]*)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    return {
+      name: (match[1] || "EstateX").trim(),
+      email: match[2].trim(),
+      header: rawFrom,
+    };
+  }
+  return {
+    name: "EstateX",
+    email: rawFrom,
+    header: rawFrom ? `EstateX <${rawFrom}>` : "",
+  };
+};
+
+const sendViaBrevo = async ({ to, name, subject, html }) => {
+  const sender = parseSender();
+  if (!sender.email) {
+    throw new Error("EMAIL_FROM (or SMTP_USER) is required for Brevo email sending.");
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: { name: sender.name, email: sender.email },
+      to: [{ email: to, name: name || to }],
+      subject,
+      htmlContent: html,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!response.ok) {
+    let detail = `Brevo API error (${response.status})`;
+    try {
+      const errBody = await response.json();
+      if (errBody?.message) detail = `Brevo error: ${errBody.message}`;
+    } catch {
+      // ignore JSON parse errors on non-JSON error responses
+    }
+    throw new Error(detail);
+  }
+};
+
+const sendViaResend = async ({ to, subject, html }) => {
+  const sender = parseSender();
+  if (!sender.header) {
+    throw new Error("EMAIL_FROM is required for Resend email sending.");
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: sender.header,
+      to: [to],
+      subject,
+      html,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!response.ok) {
+    let detail = `Resend API error (${response.status})`;
+    try {
+      const errBody = await response.json();
+      if (errBody?.message) detail = `Resend error: ${errBody.message}`;
+    } catch {
+      // ignore JSON parse errors
+    }
+    throw new Error(detail);
+  }
+};
+
+const sendEmail = async ({ to, name, subject, html }) => {
+  if (process.env.BREVO_API_KEY) {
+    return sendViaBrevo({ to, name, subject, html });
+  }
+
+  if (process.env.RESEND_API_KEY) {
+    return sendViaResend({ to, subject, html });
+  }
+
+  if (process.env.SMTP_HOST) {
+    const sender = parseSender();
+    await getSmtpTransporter().sendMail({
+      from: sender.header || process.env.SMTP_USER,
+      to,
+      subject,
+      html,
+    });
+    return;
+  }
+
+  throw new Error(
+    "Email service is not configured. Set BREVO_API_KEY or RESEND_API_KEY in backend/.env."
+  );
+};
 
 const sendVerificationEmail = async ({ to, name, verificationUrl }) => {
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+  await sendEmail({
     to,
+    name,
     subject: "Verify your EstateX account",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
@@ -33,15 +157,15 @@ const sendVerificationEmail = async ({ to, name, verificationUrl }) => {
   });
 };
 
-const sendLoginOtpEmail = async ({ to, name, otp }) => {
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+const sendRegistrationOtpEmail = async ({ to, name, otp }) => {
+  await sendEmail({
     to,
-    subject: "Your EstateX login verification code",
+    name,
+    subject: "Your EstateX registration verification code",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
-        <h2>Hello ${name},</h2>
-        <p>Use the 6-digit code below to complete your sign-in to EstateX:</p>
+        <h2>Welcome to EstateX, ${name}</h2>
+        <p>Use the 6-digit code below to verify your email and complete your registration:</p>
         <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; margin: 20px 0; color: #111827;">
           ${otp}
         </div>
@@ -55,5 +179,6 @@ const sendLoginOtpEmail = async ({ to, name, otp }) => {
 
 module.exports = {
   sendVerificationEmail,
-  sendLoginOtpEmail,
+  sendRegistrationOtpEmail,
+  sendLoginOtpEmail: sendRegistrationOtpEmail,
 };

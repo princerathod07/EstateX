@@ -5,7 +5,7 @@ const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/user");
 const {
   sendVerificationEmail,
-  sendLoginOtpEmail,
+  sendRegistrationOtpEmail,
 } = require("../services/emailService");
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -29,11 +29,11 @@ const generateAccessToken = (user) => {
   );
 };
 
-const generateOtpChallengeToken = (user) => {
+const generateOtpChallengeToken = (user, purpose = "REGISTER_OTP") => {
   return jwt.sign(
     {
       id: user._id,
-      purpose: "LOGIN_OTP",
+      purpose,
     },
     process.env.OTP_SECRET || process.env.JWT_SECRET,
     { expiresIn: "5m" }
@@ -108,7 +108,7 @@ const issueVerificationEmailForUser = async (user) => {
   });
 };
 
-const issueLoginOtpChallenge = async (user) => {
+const issueRegistrationOtpChallenge = async (user) => {
   const now = Date.now();
   if (
     user.loginOtpLastSentAt &&
@@ -132,7 +132,7 @@ const issueLoginOtpChallenge = async (user) => {
   user.loginOtpLastSentAt = new Date(now);
   await user.save();
 
-  await sendLoginOtpEmail({
+  await sendRegistrationOtpEmail({
     to: user.email,
     name: user.name,
     otp,
@@ -140,14 +140,14 @@ const issueLoginOtpChallenge = async (user) => {
 
   return {
     requiresOtp: true,
-    otpToken: generateOtpChallengeToken(user),
+    otpToken: generateOtpChallengeToken(user, "REGISTER_OTP"),
     maskedEmail: maskEmail(user.email),
     expiresInSeconds: OTP_TTL_MS / 1000,
     resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
   };
 };
 
-// 1. Register (email/password) -> sends verification link, does NOT issue JWT
+// 1. Register (email/password) -> creates unverified user & sends 6-digit OTP
 const registerUser = async (req, res) => {
   try {
     const { name, email, password, phone, profilePicture } = req.body;
@@ -169,7 +169,7 @@ const registerUser = async (req, res) => {
       return res.status(409).json({ message: "Email already registered" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
       name,
       email: normalizedEmail,
@@ -182,13 +182,23 @@ const registerUser = async (req, res) => {
       isEmailVerified: false,
     });
 
-    await issueVerificationEmailForUser(user);
+    let challenge;
+    try {
+      challenge = await issueRegistrationOtpChallenge(user);
+    } catch (emailError) {
+      await User.deleteOne({ _id: user._id });
+      console.error("Registration OTP error:", emailError.message);
+      return res.status(503).json({
+        message:
+          emailError.message ||
+          "Could not send verification OTP email. Please try again.",
+      });
+    }
 
     return res.status(201).json({
       message:
-        "Registration successful. Please check your email to verify your account before logging in.",
-      requiresEmailVerification: true,
-      email: user.email,
+        "Registration successful. Enter the 6-digit verification code sent to your email.",
+      ...challenge,
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -299,23 +309,16 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    // Admins and users registered before email verification was introduced can sign in directly
-    if (canLoginWithoutVerification(user)) {
+    // Verified users, admins, and pre-update users sign in directly without OTP
+    if (canLoginWithoutVerification(user) || user.isEmailVerified === true) {
       return res.status(200).json(buildDirectLoginPayload(user));
     }
 
-    if (!user.isEmailVerified) {
-      return res.status(403).json({
-        message: "Please verify your email address before signing in.",
-        requiresEmailVerification: true,
-        email: user.email,
-      });
-    }
-
-    const challenge = await issueLoginOtpChallenge(user);
+    // Post-update account that never finished registration OTP -> send verification OTP
+    const challenge = await issueRegistrationOtpChallenge(user);
 
     return res.status(200).json({
-      message: "Verification code sent to your email.",
+      message: "Please verify your email using the 6-digit code sent to your inbox.",
       ...challenge,
     });
   } catch (error) {
@@ -325,11 +328,13 @@ const loginUser = async (req, res) => {
         retryAfterSeconds: error.retryAfterSeconds,
       });
     }
-    return res.status(500).json({ message: "Login failed" });
+    return res.status(500).json({
+      message: error.message || "Login failed",
+    });
   }
 };
 
-// 5. Continue with Google -> verifies ID token, creates/links account, sends OTP
+// 5. Continue with Google -> verifies ID token, creates/links account, signs in directly
 const googleAuth = async (req, res) => {
   try {
     const { credential } = req.body;
@@ -362,7 +367,7 @@ const googleAuth = async (req, res) => {
 
     let user = await User.findOne({
       $or: [{ googleId }, { email: normalizedEmail }],
-    }).select("+loginOtpLastSentAt");
+    });
 
     if (!user) {
       user = await User.create({
@@ -380,7 +385,7 @@ const googleAuth = async (req, res) => {
         return res.status(403).json({ message: "Your account is inactive" });
       }
 
-      // Link Google account to existing verified-email account & preserve role (ADMIN/USER)
+      // Link Google account to existing account & preserve role (ADMIN/USER)
       let modified = false;
       if (!user.googleId) {
         user.googleId = googleId;
@@ -405,25 +410,9 @@ const googleAuth = async (req, res) => {
       }
     }
 
-    if (user.role === "ADMIN") {
-      return res.status(200).json(buildDirectLoginPayload(user));
-    }
-
-    const challenge = await issueLoginOtpChallenge(user);
-
-    return res.status(200).json({
-      message: "Google sign-in verified. Enter the OTP sent to your email.",
-      ...challenge,
-    });
+    return res.status(200).json(buildDirectLoginPayload(user));
   } catch (error) {
     console.error("Google auth error:", error);
-
-    if (error.statusCode === 429) {
-      return res.status(429).json({
-        message: error.message,
-        retryAfterSeconds: error.retryAfterSeconds,
-      });
-    }
 
     return res.status(500).json({
       message: error.message || "Google authentication failed",
@@ -431,8 +420,21 @@ const googleAuth = async (req, res) => {
   }
 };
 
-// 6. Verify 6-digit login OTP -> ONLY place where access JWT is issued
-const verifyLoginOtp = async (req, res) => {
+const verifyOtpSessionToken = (otpToken) => {
+  const decoded = jwt.verify(
+    otpToken,
+    process.env.OTP_SECRET || process.env.JWT_SECRET
+  );
+  if (decoded.purpose !== "REGISTER_OTP" && decoded.purpose !== "LOGIN_OTP") {
+    const err = new Error("Invalid OTP session token.");
+    err.statusCode = 401;
+    throw err;
+  }
+  return decoded;
+};
+
+// 6. Verify 6-digit registration OTP -> activates email verification & issues JWT
+const verifyRegistrationOtp = async (req, res) => {
   try {
     const { otpToken, otp } = req.body;
     if (!otpToken || !otp) {
@@ -448,18 +450,14 @@ const verifyLoginOtp = async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(
-        otpToken,
-        process.env.OTP_SECRET || process.env.JWT_SECRET
-      );
-    } catch {
-      return res
-        .status(401)
-        .json({ message: "Login session expired. Please sign in again." });
-    }
-
-    if (decoded.purpose !== "LOGIN_OTP") {
-      return res.status(401).json({ message: "Invalid OTP session token." });
+      decoded = verifyOtpSessionToken(otpToken);
+    } catch (err) {
+      return res.status(401).json({
+        message:
+          err.statusCode === 401
+            ? err.message
+            : "Verification session expired. Please register or sign in again.",
+      });
     }
 
     const user = await User.findById(decoded.id).select(
@@ -513,26 +511,26 @@ const verifyLoginOtp = async (req, res) => {
       });
     }
 
-    // Success: clear OTP fields and issue access JWT
+    // Success: mark email verified, clear OTP fields, and issue access JWT
+    user.isEmailVerified = true;
+    user.emailVerificationTokenHash = null;
+    user.emailVerificationExpires = null;
     user.loginOtpHash = null;
     user.loginOtpExpires = null;
     user.loginOtpAttempts = 0;
     await user.save();
 
-    const token = generateAccessToken(user);
-
     return res.status(200).json({
-      message: "Login successful",
-      token,
-      data: formatUserResponse(user),
+      ...buildDirectLoginPayload(user),
+      message: "Email verified successfully",
     });
   } catch (error) {
     return res.status(500).json({ message: "OTP verification failed" });
   }
 };
 
-// 7. Resend login OTP (enforces cooldown)
-const resendLoginOtp = async (req, res) => {
+// 7. Resend registration OTP (enforces cooldown)
+const resendRegistrationOtp = async (req, res) => {
   try {
     const { otpToken } = req.body;
     if (!otpToken) {
@@ -541,18 +539,14 @@ const resendLoginOtp = async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(
-        otpToken,
-        process.env.OTP_SECRET || process.env.JWT_SECRET
-      );
-    } catch {
-      return res
-        .status(401)
-        .json({ message: "Login session expired. Please sign in again." });
-    }
-
-    if (decoded.purpose !== "LOGIN_OTP") {
-      return res.status(401).json({ message: "Invalid OTP session token." });
+      decoded = verifyOtpSessionToken(otpToken);
+    } catch (err) {
+      return res.status(401).json({
+        message:
+          err.statusCode === 401
+            ? err.message
+            : "Verification session expired. Please register or sign in again.",
+      });
     }
 
     const user = await User.findById(decoded.id).select("+loginOtpLastSentAt");
@@ -560,7 +554,13 @@ const resendLoginOtp = async (req, res) => {
       return res.status(401).json({ message: "Account unavailable" });
     }
 
-    const challenge = await issueLoginOtpChallenge(user);
+    if (user.isEmailVerified === true) {
+      return res.status(400).json({
+        message: "Email is already verified. Please sign in.",
+      });
+    }
+
+    const challenge = await issueRegistrationOtpChallenge(user);
 
     return res.status(200).json({
       message: "A new verification code has been sent to your email.",
@@ -573,7 +573,9 @@ const resendLoginOtp = async (req, res) => {
         retryAfterSeconds: error.retryAfterSeconds,
       });
     }
-    return res.status(500).json({ message: "Failed to resend OTP" });
+    return res.status(500).json({
+      message: error.message || "Failed to resend OTP",
+    });
   }
 };
 
@@ -604,8 +606,10 @@ module.exports = {
   resendVerificationEmail,
   loginUser,
   googleAuth,
-  verifyLoginOtp,
-  resendLoginOtp,
+  verifyRegistrationOtp,
+  resendRegistrationOtp,
+  verifyLoginOtp: verifyRegistrationOtp,
+  resendLoginOtp: resendRegistrationOtp,
   getMyProfile,
   logoutUser,
 };

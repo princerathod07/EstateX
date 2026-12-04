@@ -21,12 +21,20 @@ const authService = {
     return api.post("/auth/google", { credential });
   },
 
+  verifyRegistrationOtp: (otpToken, otp) => {
+    return api.post("/auth/verify-registration-otp", { otpToken, otp });
+  },
+
+  resendRegistrationOtp: (otpToken) => {
+    return api.post("/auth/resend-registration-otp", { otpToken });
+  },
+
   verifyLoginOtp: (otpToken, otp) => {
-    return api.post("/auth/verify-login-otp", { otpToken, otp });
+    return api.post("/auth/verify-registration-otp", { otpToken, otp });
   },
 
   resendLoginOtp: (otpToken) => {
-    return api.post("/auth/resend-login-otp", { otpToken });
+    return api.post("/auth/resend-registration-otp", { otpToken });
   },
 
   getMe: () => {

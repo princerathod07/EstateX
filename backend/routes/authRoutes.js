@@ -5,8 +5,8 @@ const {
   resendVerificationEmail,
   loginUser,
   googleAuth,
-  verifyLoginOtp,
-  resendLoginOtp,
+  verifyRegistrationOtp,
+  resendRegistrationOtp,
   getMyProfile,
   logoutUser,
 } = require("../controllers/authController");
@@ -19,8 +19,10 @@ router.post("/verify-email", verifyEmail);
 router.post("/resend-verification", resendVerificationEmail);
 router.post("/login", loginUser);
 router.post("/google", googleAuth);
-router.post("/verify-login-otp", verifyLoginOtp);
-router.post("/resend-login-otp", resendLoginOtp);
+router.post("/verify-registration-otp", verifyRegistrationOtp);
+router.post("/resend-registration-otp", resendRegistrationOtp);
+router.post("/verify-login-otp", verifyRegistrationOtp);
+router.post("/resend-login-otp", resendRegistrationOtp);
 router.get("/me", protect, getMyProfile);
 router.post("/logout", protect, logoutUser);
 
