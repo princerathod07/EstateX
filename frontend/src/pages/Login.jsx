@@ -71,7 +71,10 @@ function Login({ modal = false, onClose, onSwitch }) {
     setInfo("");
     setLoading(true);
     try {
-      const result = await loginWithGoogle(credentialResponse.credential);
+      const result = await loginWithGoogle(
+        credentialResponse.credential,
+        "login"
+      );
       if (result.requiresOtp) {
         setOtpChallenge(result);
       } else if (result.token && result.data) {

@@ -334,10 +334,10 @@ const loginUser = async (req, res) => {
   }
 };
 
-// 5. Continue with Google -> verifies ID token, creates/links account, signs in directly
+// 5. Continue with Google -> login mode requires existing user; register mode creates & sends OTP
 const googleAuth = async (req, res) => {
   try {
-    const { credential } = req.body;
+    const { credential, mode = "register" } = req.body;
     if (!credential) {
       return res.status(400).json({ message: "Google credential is required" });
     }
@@ -370,6 +370,13 @@ const googleAuth = async (req, res) => {
     }).select("+loginOtpLastSentAt");
 
     if (!user) {
+      if (mode === "login") {
+        return res.status(404).json({
+          message: "Account not found. Please register first.",
+          requiresRegistration: true,
+        });
+      }
+
       user = await User.create({
         name: (payload.name || normalizedEmail.split("@")[0]).slice(0, 50),
         email: normalizedEmail,

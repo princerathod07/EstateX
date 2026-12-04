@@ -47,9 +47,9 @@ export const AuthProvider = ({ children }) => {
     return handleAuthResponse(response.data);
   };
 
-  // Step 1 of Google login -> returns OTP challenge or direct session for admin users
-  const loginWithGoogle = async (credential) => {
-    const response = await authService.googleLogin(credential);
+  // Step 1 of Google auth -> returns OTP challenge or direct session for verified/legacy/admin users
+  const loginWithGoogle = async (credential, mode = "register") => {
+    const response = await authService.googleLogin(credential, mode);
     return handleAuthResponse(response.data);
   };
 

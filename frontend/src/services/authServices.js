@@ -17,8 +17,8 @@ const authService = {
     return api.post("/auth/login", credentials);
   },
 
-  googleLogin: (credential) => {
-    return api.post("/auth/google", { credential });
+  googleLogin: (credential, mode = "register") => {
+    return api.post("/auth/google", { credential, mode });
   },
 
   verifyRegistrationOtp: (otpToken, otp) => {

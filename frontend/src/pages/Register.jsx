@@ -69,7 +69,10 @@ function Register({ modal = false, onClose, onSwitch }) {
     setError("");
     setLoading(true);
     try {
-      const result = await loginWithGoogle(credentialResponse.credential);
+      const result = await loginWithGoogle(
+        credentialResponse.credential,
+        "register"
+      );
       if (result.requiresOtp) {
         setOtpChallenge(result);
       } else if (result.token && result.data) {
