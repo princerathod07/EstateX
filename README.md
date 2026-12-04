@@ -1,12 +1,11 @@
-# EstateX – Real Estate Marketplace
+# EstateX – Real Estate Marketplace 
+#### LIVE DEMO : https://estatex-frontend-six.vercel.app
 
 EstateX is a full-stack real estate marketplace where users can explore properties for sale, publish their own listings, manage buyer inquiries, save favourite properties, schedule site visits, and negotiate purchase offers.
 
 The platform includes multi-layered authentication (JWT, bcrypt, Google OAuth, email verification, and 6-digit email OTP on every login), role-based access for administrators and regular users (`ADMIN` and `USER`), automated property matching, real-time notifications via Socket.IO, and a structured property transaction workflow.
 
 ---
-
-## DEMO : estatex-frontend-six.vercel.app
 
 ## Features
 
