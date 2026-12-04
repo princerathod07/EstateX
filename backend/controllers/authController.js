@@ -367,7 +367,7 @@ const googleAuth = async (req, res) => {
 
     let user = await User.findOne({
       $or: [{ googleId }, { email: normalizedEmail }],
-    });
+    }).select("+loginOtpLastSentAt");
 
     if (!user) {
       user = await User.create({
@@ -377,42 +377,74 @@ const googleAuth = async (req, res) => {
         profilePicture: payload.picture || null,
         role: "USER",
         isActive: true,
-        isEmailVerified: true,
+        isEmailVerified: false,
         authProviders: ["google"],
       });
-    } else {
-      if (!user.isActive) {
-        return res.status(403).json({ message: "Your account is inactive" });
+
+      let challenge;
+      try {
+        challenge = await issueRegistrationOtpChallenge(user);
+      } catch (emailError) {
+        await User.deleteOne({ _id: user._id });
+        console.error("Google registration OTP error:", emailError.message);
+        return res.status(503).json({
+          message:
+            emailError.message ||
+            "Could not send verification OTP email. Please try again.",
+        });
       }
 
-      // Link Google account to existing account & preserve role (ADMIN/USER)
-      let modified = false;
-      if (!user.googleId) {
-        user.googleId = googleId;
-        modified = true;
-      }
-      if (!user.authProviders.includes("google")) {
-        user.authProviders.push("google");
-        modified = true;
-      }
-      if (!user.isEmailVerified) {
-        user.isEmailVerified = true;
-        user.emailVerificationTokenHash = null;
-        user.emailVerificationExpires = null;
-        modified = true;
-      }
-      if (!user.profilePicture && payload.picture) {
-        user.profilePicture = payload.picture;
-        modified = true;
-      }
-      if (modified) {
-        await user.save();
-      }
+      return res.status(200).json({
+        message:
+          "Enter the 6-digit verification code sent to your email to finish creating your account.",
+        ...challenge,
+      });
     }
 
-    return res.status(200).json(buildDirectLoginPayload(user));
+    if (!user.isActive) {
+      return res.status(403).json({ message: "Your account is inactive" });
+    }
+
+    // Link Google account to existing account & preserve role (ADMIN/USER)
+    let modified = false;
+    if (!user.googleId) {
+      user.googleId = googleId;
+      modified = true;
+    }
+    if (!user.authProviders.includes("google")) {
+      user.authProviders.push("google");
+      modified = true;
+    }
+    if (!user.profilePicture && payload.picture) {
+      user.profilePicture = payload.picture;
+      modified = true;
+    }
+    if (modified) {
+      await user.save();
+    }
+
+    // Verified users, admins, and pre-update users sign in directly without OTP
+    if (canLoginWithoutVerification(user) || user.isEmailVerified === true) {
+      return res.status(200).json(buildDirectLoginPayload(user));
+    }
+
+    // Unfinished registration -> require 6-digit email OTP
+    const challenge = await issueRegistrationOtpChallenge(user);
+
+    return res.status(200).json({
+      message:
+        "Please verify your email using the 6-digit code sent to your inbox.",
+      ...challenge,
+    });
   } catch (error) {
     console.error("Google auth error:", error);
+
+    if (error.statusCode === 429) {
+      return res.status(429).json({
+        message: error.message,
+        retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
 
     return res.status(500).json({
       message: error.message || "Google authentication failed",
