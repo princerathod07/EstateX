@@ -26,19 +26,33 @@ const getSmtpTransporter = () => {
 };
 
 const parseSender = () => {
-  const rawFrom = (process.env.EMAIL_FROM || process.env.SMTP_USER || "").trim();
-  const match = rawFrom.match(/^(?:"?([^"]*)"?\s*)?<([^>]+)>$/);
-  if (match) {
+  const rawFrom = (process.env.EMAIL_FROM || process.env.SMTP_USER || "")
+    .trim()
+    .replace(/^['"]|['"]$/g, "")
+    .trim();
+
+  const emailMatch = rawFrom.match(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
+  );
+  if (!emailMatch) {
     return {
-      name: (match[1] || "EstateX").trim(),
-      email: match[2].trim(),
-      header: rawFrom,
+      name: "EstateX",
+      email: "",
+      header: "",
     };
   }
+
+  const email = emailMatch[0];
+  const rawName = rawFrom
+    .slice(0, emailMatch.index)
+    .replace(/[<>"']/g, "")
+    .trim();
+  const name = rawName || "EstateX";
+
   return {
-    name: "EstateX",
-    email: rawFrom,
-    header: rawFrom ? `EstateX <${rawFrom}>` : "",
+    name,
+    email,
+    header: `${name} <${email}>`,
   };
 };
 
