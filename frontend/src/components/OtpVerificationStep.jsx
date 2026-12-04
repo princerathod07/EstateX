@@ -62,7 +62,8 @@ function OtpVerificationStep({ challenge, onSuccess, onBack }) {
     <div>
       <h1 style={{ marginTop: "30px" }}>Verify your email</h1>
       <p className="auth-subtitle">
-        Enter the 6-digit code sent to <strong>{challenge.maskedEmail}</strong>.
+        Enter the 6-digit code sent to <strong>{challenge.maskedEmail}</strong>
+        {challenge.isPendingRegistration ? " to create your account." : "."}{" "}
         It expires in 5 minutes.
       </p>
 
@@ -89,7 +90,13 @@ function OtpVerificationStep({ challenge, onSuccess, onBack }) {
           className="btn btn-primary"
           disabled={loading || otp.length !== 6}
         >
-          {loading ? "Verifying..." : "Verify & Continue →"}
+          {loading
+            ? challenge.isPendingRegistration
+              ? "Creating account..."
+              : "Verifying..."
+            : challenge.isPendingRegistration
+            ? "Verify & Create Account →"
+            : "Verify & Continue →"}
         </button>
       </form>
 

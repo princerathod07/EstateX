@@ -210,7 +210,7 @@ function Register({ modal = false, onClose, onSwitch }) {
               className="btn btn-primary"
               disabled={loading}
             >
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? "Sending verification code..." : "Create Account"}
             </button>
           </form>
 

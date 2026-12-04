@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/user");
+const PendingRegistration = require("../models/PendingRegistration");
 const {
   sendVerificationEmail,
   sendRegistrationOtpEmail,
@@ -12,8 +13,23 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+const PENDING_REGISTRATION_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_OTP_ATTEMPTS = 5;
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+const USER_OTP_FIELDS = {
+  hash: "loginOtpHash",
+  expires: "loginOtpExpires",
+  attempts: "loginOtpAttempts",
+  lastSentAt: "loginOtpLastSentAt",
+};
+
+const PENDING_OTP_FIELDS = {
+  hash: "otpHash",
+  expires: "otpExpires",
+  attempts: "otpAttempts",
+  lastSentAt: "otpLastSentAt",
+};
 
 const generateAccessToken = (user) => {
   return jwt.sign(
@@ -108,14 +124,18 @@ const issueVerificationEmailForUser = async (user) => {
   });
 };
 
-const issueRegistrationOtpChallenge = async (user) => {
+const issueOtpChallengeForRecord = async ({
+  record,
+  purpose,
+  fields,
+  isNewPending = false,
+}) => {
   const now = Date.now();
-  if (
-    user.loginOtpLastSentAt &&
-    now - user.loginOtpLastSentAt.getTime() < OTP_RESEND_COOLDOWN_MS
-  ) {
+  const lastSentAt = record[fields.lastSentAt];
+
+  if (lastSentAt && now - lastSentAt.getTime() < OTP_RESEND_COOLDOWN_MS) {
     const retryAfterSeconds = Math.ceil(
-      (OTP_RESEND_COOLDOWN_MS - (now - user.loginOtpLastSentAt.getTime())) / 1000
+      (OTP_RESEND_COOLDOWN_MS - (now - lastSentAt.getTime())) / 1000
     );
     const err = new Error(
       `Please wait ${retryAfterSeconds}s before requesting another OTP.`
@@ -126,36 +146,89 @@ const issueRegistrationOtpChallenge = async (user) => {
   }
 
   const otp = crypto.randomInt(100000, 1000000).toString();
-  user.loginOtpHash = hashOtp(user._id, otp);
-  user.loginOtpExpires = new Date(now + OTP_TTL_MS);
-  user.loginOtpAttempts = 0;
-  user.loginOtpLastSentAt = new Date(now);
-  await user.save();
+  record[fields.hash] = hashOtp(record._id, otp);
+  record[fields.expires] = new Date(now + OTP_TTL_MS);
+  record[fields.attempts] = 0;
+  record[fields.lastSentAt] = new Date(now);
+  if (fields === PENDING_OTP_FIELDS) {
+    record.expiresAt = new Date(now + PENDING_REGISTRATION_TTL_MS);
+  }
+  await record.save();
 
-  await sendRegistrationOtpEmail({
-    to: user.email,
-    name: user.name,
-    otp,
-  });
+  try {
+    await sendRegistrationOtpEmail({
+      to: record.email,
+      name: record.name,
+      otp,
+    });
+  } catch (emailError) {
+    if (isNewPending) {
+      await PendingRegistration.deleteOne({ _id: record._id });
+    } else {
+      record[fields.hash] = null;
+      record[fields.expires] = null;
+      record[fields.lastSentAt] = null;
+      await record.save();
+    }
+    emailError.statusCode = emailError.statusCode || 503;
+    throw emailError;
+  }
 
   return {
     requiresOtp: true,
-    otpToken: generateOtpChallengeToken(user, "REGISTER_OTP"),
-    maskedEmail: maskEmail(user.email),
+    isPendingRegistration: purpose === "REGISTER_PENDING_OTP",
+    otpToken: generateOtpChallengeToken(record, purpose),
+    maskedEmail: maskEmail(record.email),
     expiresInSeconds: OTP_TTL_MS / 1000,
     resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
   };
 };
 
-// 1. Register (email/password) -> creates unverified user & sends 6-digit OTP
+const issueRegistrationOtpChallenge = (user) =>
+  issueOtpChallengeForRecord({
+    record: user,
+    purpose: "REGISTER_OTP",
+    fields: USER_OTP_FIELDS,
+  });
+
+const upsertPendingAndSendOtp = async ({ email, fieldsToSet }) => {
+  let pending = await PendingRegistration.findOne({ email }).select(
+    "+otpLastSentAt"
+  );
+  const isNewPending = !pending;
+
+  if (isNewPending) {
+    pending = new PendingRegistration({
+      email,
+      ...fieldsToSet,
+    });
+  } else {
+    Object.assign(pending, fieldsToSet);
+  }
+
+  return issueOtpChallengeForRecord({
+    record: pending,
+    purpose: "REGISTER_PENDING_OTP",
+    fields: PENDING_OTP_FIELDS,
+    isNewPending,
+  });
+};
+
+// 1. Register (email/password) -> stores pending registration & sends 6-digit OTP (account created only after OTP verification)
 const registerUser = async (req, res) => {
   try {
     const { name, email, password, phone, profilePicture } = req.body;
+    const trimmedName = typeof name === "string" ? name.trim() : "";
 
-    if (!name || !email || !password) {
+    if (!trimmedName || !email || !password) {
       return res
         .status(400)
         .json({ message: "Name, email and password are required" });
+    }
+    if (trimmedName.length < 2 || trimmedName.length > 50) {
+      return res
+        .status(400)
+        .json({ message: "Name must be between 2 and 50 characters" });
     }
     if (password.length < 8) {
       return res
@@ -170,37 +243,41 @@ const registerUser = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({
-      name,
+    const challenge = await upsertPendingAndSendOtp({
       email: normalizedEmail,
-      password: hashedPassword,
-      phone: phone || null,
-      profilePicture: profilePicture || null,
-      role: "USER",
-      isActive: true,
-      authProviders: ["local"],
-      isEmailVerified: false,
+      fieldsToSet: {
+        name: trimmedName,
+        password: hashedPassword,
+        phone: phone || null,
+        profilePicture: profilePicture || null,
+        googleId: undefined,
+        authProviders: ["local"],
+      },
     });
 
-    let challenge;
-    try {
-      challenge = await issueRegistrationOtpChallenge(user);
-    } catch (emailError) {
-      await User.deleteOne({ _id: user._id });
-      console.error("Registration OTP error:", emailError.message);
-      return res.status(503).json({
-        message:
-          emailError.message ||
-          "Could not send verification OTP email. Please try again.",
-      });
-    }
-
-    return res.status(201).json({
+    return res.status(200).json({
       message:
-        "Registration successful. Enter the 6-digit verification code sent to your email.",
+        "Enter the 6-digit verification code sent to your email to complete your registration.",
       ...challenge,
     });
   } catch (error) {
+    if (error.statusCode === 429) {
+      return res.status(429).json({
+        message: error.message,
+        retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
+    if (error.statusCode === 503) {
+      console.error("Registration OTP error:", error.message);
+      return res.status(503).json({
+        message:
+          error.message ||
+          "Could not send verification OTP email. Please try again.",
+      });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     if (error.code === 11000) {
       return res.status(409).json({ message: "Email already registered" });
     }
@@ -404,29 +481,17 @@ const googleAuth = async (req, res) => {
         });
       }
 
-      user = await User.create({
-        name: (payload.name || normalizedEmail.split("@")[0]).slice(0, 50),
+      const challenge = await upsertPendingAndSendOtp({
         email: normalizedEmail,
-        googleId,
-        profilePicture: payload.picture || null,
-        role: "USER",
-        isActive: true,
-        isEmailVerified: false,
-        authProviders: ["google"],
+        fieldsToSet: {
+          name: (payload.name || normalizedEmail.split("@")[0]).slice(0, 50),
+          password: null,
+          phone: null,
+          googleId,
+          profilePicture: payload.picture || null,
+          authProviders: ["google"],
+        },
       });
-
-      let challenge;
-      try {
-        challenge = await issueRegistrationOtpChallenge(user);
-      } catch (emailError) {
-        await User.deleteOne({ _id: user._id });
-        console.error("Google registration OTP error:", emailError.message);
-        return res.status(503).json({
-          message:
-            emailError.message ||
-            "Could not send verification OTP email. Please try again.",
-        });
-      }
 
       return res.status(200).json({
         message:
@@ -480,6 +545,14 @@ const googleAuth = async (req, res) => {
       });
     }
 
+    if (error.statusCode === 503) {
+      return res.status(503).json({
+        message:
+          error.message ||
+          "Could not send verification OTP email. Please try again.",
+      });
+    }
+
     return res.status(500).json({
       message: error.message || "Google authentication failed",
     });
@@ -491,7 +564,11 @@ const verifyOtpSessionToken = (otpToken) => {
     otpToken,
     process.env.OTP_SECRET || process.env.JWT_SECRET
   );
-  if (decoded.purpose !== "REGISTER_OTP" && decoded.purpose !== "LOGIN_OTP") {
+  if (
+    decoded.purpose !== "REGISTER_PENDING_OTP" &&
+    decoded.purpose !== "REGISTER_OTP" &&
+    decoded.purpose !== "LOGIN_OTP"
+  ) {
     const err = new Error("Invalid OTP session token.");
     err.statusCode = 401;
     throw err;
@@ -499,7 +576,65 @@ const verifyOtpSessionToken = (otpToken) => {
   return decoded;
 };
 
-// 6. Verify 6-digit registration OTP -> activates email verification & issues JWT
+const verifyOtpForRecord = async ({ record, cleanOtp, fields }) => {
+  const otpHash = record[fields.hash];
+  const otpExpires = record[fields.expires];
+
+  if (!otpHash || !otpExpires) {
+    return {
+      ok: false,
+      status: 400,
+      message: "No active OTP found. Please request a new code.",
+    };
+  }
+
+  if (Date.now() > otpExpires.getTime()) {
+    record[fields.hash] = null;
+    record[fields.expires] = null;
+    record[fields.attempts] = 0;
+    await record.save();
+    return {
+      ok: false,
+      status: 400,
+      message: "OTP has expired. Please request a new code.",
+    };
+  }
+
+  if (record[fields.attempts] >= MAX_OTP_ATTEMPTS) {
+    record[fields.hash] = null;
+    record[fields.expires] = null;
+    await record.save();
+    return {
+      ok: false,
+      status: 429,
+      message: "Too many incorrect OTP attempts. Please request a new code.",
+    };
+  }
+
+  const isValid = verifyHashedOtp(record._id, cleanOtp, otpHash);
+  if (!isValid) {
+    record[fields.attempts] += 1;
+    const remaining = MAX_OTP_ATTEMPTS - record[fields.attempts];
+    if (remaining <= 0) {
+      record[fields.hash] = null;
+      record[fields.expires] = null;
+    }
+    await record.save();
+
+    return {
+      ok: false,
+      status: 401,
+      message:
+        remaining > 0
+          ? `Invalid OTP. ${remaining} attempt(s) remaining.`
+          : "Too many incorrect attempts. Please request a new code.",
+    };
+  }
+
+  return { ok: true };
+};
+
+// 6. Verify 6-digit registration OTP -> creates user (for pending signups) or activates legacy unverified user & issues JWT
 const verifyRegistrationOtp = async (req, res) => {
   try {
     const { otpToken, otp } = req.body;
@@ -526,6 +661,66 @@ const verifyRegistrationOtp = async (req, res) => {
       });
     }
 
+    if (decoded.purpose === "REGISTER_PENDING_OTP") {
+      const pending = await PendingRegistration.findById(decoded.id).select(
+        "+password +otpHash +otpExpires +otpAttempts"
+      );
+
+      if (!pending) {
+        return res.status(401).json({
+          message: "Registration session expired. Please register again.",
+        });
+      }
+
+      const existingUser = await User.findOne(
+        pending.googleId
+          ? { $or: [{ email: pending.email }, { googleId: pending.googleId }] }
+          : { email: pending.email }
+      );
+      if (existingUser) {
+        await PendingRegistration.deleteOne({ _id: pending._id });
+        return res
+          .status(409)
+          .json({ message: "Email already registered. Please sign in." });
+      }
+
+      const verification = await verifyOtpForRecord({
+        record: pending,
+        cleanOtp,
+        fields: PENDING_OTP_FIELDS,
+      });
+      if (!verification.ok) {
+        return res
+          .status(verification.status)
+          .json({ message: verification.message });
+      }
+
+      const userPayload = {
+        name: pending.name,
+        email: pending.email,
+        phone: pending.phone || null,
+        profilePicture: pending.profilePicture || null,
+        role: "USER",
+        isActive: true,
+        authProviders: pending.authProviders,
+        isEmailVerified: true,
+      };
+      if (pending.password) {
+        userPayload.password = pending.password;
+      }
+      if (pending.googleId) {
+        userPayload.googleId = pending.googleId;
+      }
+
+      const user = await User.create(userPayload);
+      await PendingRegistration.deleteOne({ _id: pending._id });
+
+      return res.status(201).json({
+        ...buildDirectLoginPayload(user),
+        message: "Account created and email verified successfully",
+      });
+    }
+
     const user = await User.findById(decoded.id).select(
       "+loginOtpHash +loginOtpExpires +loginOtpAttempts"
     );
@@ -534,47 +729,15 @@ const verifyRegistrationOtp = async (req, res) => {
       return res.status(401).json({ message: "Account unavailable" });
     }
 
-    if (!user.loginOtpHash || !user.loginOtpExpires) {
+    const verification = await verifyOtpForRecord({
+      record: user,
+      cleanOtp,
+      fields: USER_OTP_FIELDS,
+    });
+    if (!verification.ok) {
       return res
-        .status(400)
-        .json({ message: "No active OTP found. Please request a new code." });
-    }
-
-    if (Date.now() > user.loginOtpExpires.getTime()) {
-      user.loginOtpHash = null;
-      user.loginOtpExpires = null;
-      user.loginOtpAttempts = 0;
-      await user.save();
-      return res
-        .status(400)
-        .json({ message: "OTP has expired. Please request a new code." });
-    }
-
-    if (user.loginOtpAttempts >= MAX_OTP_ATTEMPTS) {
-      user.loginOtpHash = null;
-      user.loginOtpExpires = null;
-      await user.save();
-      return res.status(429).json({
-        message: "Too many incorrect OTP attempts. Please request a new code.",
-      });
-    }
-
-    const isValid = verifyHashedOtp(user._id, cleanOtp, user.loginOtpHash);
-    if (!isValid) {
-      user.loginOtpAttempts += 1;
-      const remaining = MAX_OTP_ATTEMPTS - user.loginOtpAttempts;
-      if (remaining <= 0) {
-        user.loginOtpHash = null;
-        user.loginOtpExpires = null;
-      }
-      await user.save();
-
-      return res.status(401).json({
-        message:
-          remaining > 0
-            ? `Invalid OTP. ${remaining} attempt(s) remaining.`
-            : "Too many incorrect attempts. Please request a new code.",
-      });
+        .status(verification.status)
+        .json({ message: verification.message });
     }
 
     // Success: mark email verified, clear OTP fields, and issue access JWT
@@ -591,6 +754,11 @@ const verifyRegistrationOtp = async (req, res) => {
       message: "Email verified successfully",
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(409)
+        .json({ message: "Email already registered. Please sign in." });
+    }
     return res.status(500).json({ message: "OTP verification failed" });
   }
 };
@@ -612,6 +780,36 @@ const resendRegistrationOtp = async (req, res) => {
           err.statusCode === 401
             ? err.message
             : "Verification session expired. Please register or sign in again.",
+      });
+    }
+
+    if (decoded.purpose === "REGISTER_PENDING_OTP") {
+      const pending = await PendingRegistration.findById(decoded.id).select(
+        "+otpLastSentAt"
+      );
+      if (!pending) {
+        return res.status(401).json({
+          message: "Registration session expired. Please register again.",
+        });
+      }
+
+      const existingUser = await User.exists({ email: pending.email });
+      if (existingUser) {
+        await PendingRegistration.deleteOne({ _id: pending._id });
+        return res.status(400).json({
+          message: "Email is already verified. Please sign in.",
+        });
+      }
+
+      const challenge = await issueOtpChallengeForRecord({
+        record: pending,
+        purpose: "REGISTER_PENDING_OTP",
+        fields: PENDING_OTP_FIELDS,
+      });
+
+      return res.status(200).json({
+        message: "A new verification code has been sent to your email.",
+        ...challenge,
       });
     }
 
@@ -637,6 +835,11 @@ const resendRegistrationOtp = async (req, res) => {
       return res.status(429).json({
         message: error.message,
         retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
+    if (error.statusCode === 503) {
+      return res.status(503).json({
+        message: error.message || "Failed to resend OTP",
       });
     }
     return res.status(500).json({
