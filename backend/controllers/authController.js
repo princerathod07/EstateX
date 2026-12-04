@@ -334,21 +334,48 @@ const loginUser = async (req, res) => {
   }
 };
 
+const verifyGoogleUserPayload = async ({ credential, accessToken }) => {
+  if (credential) {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    return ticket.getPayload();
+  }
+
+  const tokenInfo = await googleClient.getTokenInfo(accessToken);
+  if (
+    process.env.GOOGLE_CLIENT_ID &&
+    tokenInfo?.aud !== process.env.GOOGLE_CLIENT_ID
+  ) {
+    throw new Error("Google token audience mismatch");
+  }
+
+  const userInfoRes = await fetch(
+    "https://www.googleapis.com/oauth2/v3/userinfo",
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(10000),
+    }
+  );
+  if (!userInfoRes.ok) {
+    throw new Error("Failed to fetch Google user profile");
+  }
+
+  return userInfoRes.json();
+};
+
 // 5. Continue with Google -> login mode requires existing user; register mode creates & sends OTP
 const googleAuth = async (req, res) => {
   try {
-    const { credential, mode = "register" } = req.body;
-    if (!credential) {
+    const { credential, accessToken, mode = "register" } = req.body;
+    if (!credential && !accessToken) {
       return res.status(400).json({ message: "Google credential is required" });
     }
 
     let payload;
     try {
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credential,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-      payload = ticket.getPayload();
+      payload = await verifyGoogleUserPayload({ credential, accessToken });
     } catch (tokenErr) {
       console.error("Google token verification error:", tokenErr.message);
       return res.status(401).json({

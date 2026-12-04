@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/authContext";
+import GoogleContinueButton from "../components/GoogleContinueButton";
 import OtpVerificationStep from "../components/OtpVerificationStep";
 
 function Register({ modal = false, onClose, onSwitch }) {
@@ -65,14 +65,11 @@ function Register({ modal = false, onClose, onSwitch }) {
     }
   };
 
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleSuccess = async (accessToken) => {
     setError("");
     setLoading(true);
     try {
-      const result = await loginWithGoogle(
-        credentialResponse.credential,
-        "register"
-      );
+      const result = await loginWithGoogle({ accessToken }, "register");
       if (result.requiresOtp) {
         setOtpChallenge(result);
       } else if (result.token && result.data) {
@@ -233,11 +230,10 @@ function Register({ modal = false, onClose, onSwitch }) {
           </div>
 
           <div style={{ display: "flex", justifyContent: "center" }}>
-            <GoogleLogin
+            <GoogleContinueButton
               onSuccess={handleGoogleSuccess}
               onError={() => setError("Google sign-up was cancelled or failed.")}
-              text="continue_with"
-              width="360"
+              disabled={loading}
             />
           </div>
 

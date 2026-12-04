@@ -17,8 +17,12 @@ const authService = {
     return api.post("/auth/login", credentials);
   },
 
-  googleLogin: (credential, mode = "register") => {
-    return api.post("/auth/google", { credential, mode });
+  googleLogin: (googlePayload, mode = "register") => {
+    const body =
+      typeof googlePayload === "string"
+        ? { credential: googlePayload, mode }
+        : { ...googlePayload, mode };
+    return api.post("/auth/google", body);
   },
 
   verifyRegistrationOtp: (otpToken, otp) => {

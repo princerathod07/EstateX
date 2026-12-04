@@ -48,8 +48,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Step 1 of Google auth -> returns OTP challenge or direct session for verified/legacy/admin users
-  const loginWithGoogle = async (credential, mode = "register") => {
-    const response = await authService.googleLogin(credential, mode);
+  const loginWithGoogle = async (googlePayload, mode = "register") => {
+    const response = await authService.googleLogin(googlePayload, mode);
     return handleAuthResponse(response.data);
   };
 
