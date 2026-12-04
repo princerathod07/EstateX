@@ -60,8 +60,14 @@ function Register({ modal = false, onClose, onSwitch }) {
     setError("");
     setLoading(true);
     try {
-      const challenge = await loginWithGoogle(credentialResponse.credential);
-      setOtpChallenge(challenge);
+      const result = await loginWithGoogle(credentialResponse.credential);
+      if (result.requiresOtp) {
+        setOtpChallenge(result);
+      } else if (result.token && result.data) {
+        handleOtpSuccess(result.data);
+      } else {
+        setError("Unexpected sign-up response. Please try again.");
+      }
     } catch (err) {
       setError(
         err.response?.data?.message || "Google sign-up failed. Please try again."

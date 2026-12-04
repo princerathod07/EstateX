@@ -30,23 +30,27 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, []);
 
-  // Step 1 of password login -> returns OTP challenge or direct session for legacy users
-  const login = async (credentials) => {
-    const response = await authService.login(credentials);
-    const { token, data, requiresOtp } = response.data;
+  const handleAuthResponse = (responseData) => {
+    const { token, data, requiresOtp } = responseData;
 
     if (!requiresOtp && token && data) {
       sessionStorage.setItem("estatex_token", token);
       setUser(data);
     }
 
-    return response.data;
+    return responseData;
   };
 
-  // Step 1 of Google login -> returns OTP challenge
+  // Step 1 of password login -> returns OTP challenge or direct session for legacy/admin users
+  const login = async (credentials) => {
+    const response = await authService.login(credentials);
+    return handleAuthResponse(response.data);
+  };
+
+  // Step 1 of Google login -> returns OTP challenge or direct session for admin users
   const loginWithGoogle = async (credential) => {
     const response = await authService.googleLogin(credential);
-    return response.data;
+    return handleAuthResponse(response.data);
   };
 
   // Step 2 of login -> verifies OTP, stores JWT, sets user

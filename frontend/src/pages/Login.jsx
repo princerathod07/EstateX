@@ -71,8 +71,14 @@ function Login({ modal = false, onClose, onSwitch }) {
     setInfo("");
     setLoading(true);
     try {
-      const challenge = await loginWithGoogle(credentialResponse.credential);
-      setOtpChallenge(challenge);
+      const result = await loginWithGoogle(credentialResponse.credential);
+      if (result.requiresOtp) {
+        setOtpChallenge(result);
+      } else if (result.token && result.data) {
+        handleLoginSuccess(result.data);
+      } else {
+        setError("Unexpected login response. Please try again.");
+      }
     } catch (err) {
       setError(
         err.response?.data?.message || "Google sign-in failed. Please try again."

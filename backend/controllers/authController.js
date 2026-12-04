@@ -69,6 +69,9 @@ const maskEmail = (email) => {
 const isLegacyPreVerificationUser = (user) =>
   user.isEmailVerified === undefined || user.isEmailVerified === null;
 
+const canLoginWithoutVerification = (user) =>
+  user.role === "ADMIN" || isLegacyPreVerificationUser(user);
+
 const formatUserResponse = (user) => ({
   _id: user._id,
   id: user._id,
@@ -77,7 +80,13 @@ const formatUserResponse = (user) => ({
   phone: user.phone,
   profilePicture: user.profilePicture,
   role: user.role,
-  isEmailVerified: user.isEmailVerified !== false,
+  isEmailVerified: user.role === "ADMIN" || user.isEmailVerified !== false,
+});
+
+const buildDirectLoginPayload = (user) => ({
+  message: "Login successful",
+  token: generateAccessToken(user),
+  data: formatUserResponse(user),
 });
 
 const issueVerificationEmailForUser = async (user) => {
@@ -236,7 +245,7 @@ const resendVerificationEmail = async (req, res) => {
     );
 
     // Return generic 200 to prevent account enumeration when email doesn't exist
-    if (!user || user.isEmailVerified !== false) {
+    if (!user || canLoginWithoutVerification(user) || user.isEmailVerified) {
       return res.status(200).json({
         message:
           "If this account exists and is unverified, a verification email has been sent.",
@@ -290,15 +299,9 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    // Users registered before email verification was introduced can sign in directly
-    if (isLegacyPreVerificationUser(user)) {
-      const token = generateAccessToken(user);
-
-      return res.status(200).json({
-        message: "Login successful",
-        token,
-        data: formatUserResponse(user),
-      });
+    // Admins and users registered before email verification was introduced can sign in directly
+    if (canLoginWithoutVerification(user)) {
+      return res.status(200).json(buildDirectLoginPayload(user));
     }
 
     if (!user.isEmailVerified) {
@@ -400,6 +403,10 @@ const googleAuth = async (req, res) => {
       if (modified) {
         await user.save();
       }
+    }
+
+    if (user.role === "ADMIN") {
+      return res.status(200).json(buildDirectLoginPayload(user));
     }
 
     const challenge = await issueLoginOtpChallenge(user);
