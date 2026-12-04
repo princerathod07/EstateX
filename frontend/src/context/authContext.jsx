@@ -30,9 +30,16 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, []);
 
-  // Step 1 of password login -> returns OTP challenge
+  // Step 1 of password login -> returns OTP challenge or direct session for legacy users
   const login = async (credentials) => {
     const response = await authService.login(credentials);
+    const { token, data, requiresOtp } = response.data;
+
+    if (!requiresOtp && token && data) {
+      sessionStorage.setItem("estatex_token", token);
+      setUser(data);
+    }
+
     return response.data;
   };
 

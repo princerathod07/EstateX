@@ -66,6 +66,9 @@ const maskEmail = (email) => {
   return `${visible}${"*".repeat(Math.max(local.length - 2, 2))}@${domain}`;
 };
 
+const isLegacyPreVerificationUser = (user) =>
+  user.isEmailVerified === undefined || user.isEmailVerified === null;
+
 const formatUserResponse = (user) => ({
   _id: user._id,
   id: user._id,
@@ -74,7 +77,7 @@ const formatUserResponse = (user) => ({
   phone: user.phone,
   profilePicture: user.profilePicture,
   role: user.role,
-  isEmailVerified: user.isEmailVerified,
+  isEmailVerified: user.isEmailVerified !== false,
 });
 
 const issueVerificationEmailForUser = async (user) => {
@@ -233,7 +236,7 @@ const resendVerificationEmail = async (req, res) => {
     );
 
     // Return generic 200 to prevent account enumeration when email doesn't exist
-    if (!user || user.isEmailVerified) {
+    if (!user || user.isEmailVerified !== false) {
       return res.status(200).json({
         message:
           "If this account exists and is unverified, a verification email has been sent.",
@@ -285,6 +288,17 @@ const loginUser = async (req, res) => {
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
     if (!isPasswordCorrect) {
       return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    // Users registered before email verification was introduced can sign in directly
+    if (isLegacyPreVerificationUser(user)) {
+      const token = generateAccessToken(user);
+
+      return res.status(200).json({
+        message: "Login successful",
+        token,
+        data: formatUserResponse(user),
+      });
     }
 
     if (!user.isEmailVerified) {

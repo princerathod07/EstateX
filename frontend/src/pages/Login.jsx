@@ -48,8 +48,14 @@ function Login({ modal = false, onClose, onSwitch }) {
     setLoading(true);
 
     try {
-      const challenge = await login(formData);
-      setOtpChallenge(challenge);
+      const result = await login(formData);
+      if (result.requiresOtp) {
+        setOtpChallenge(result);
+      } else if (result.token && result.data) {
+        handleLoginSuccess(result.data);
+      } else {
+        setError("Unexpected login response. Please try again.");
+      }
     } catch (err) {
       if (err.response?.data?.requiresEmailVerification) {
         setUnverifiedEmail(err.response.data.email || formData.email);

@@ -31,7 +31,7 @@ const protect = async (req, res, next) => {
       "_id role isActive isEmailVerified"
     );
 
-    if (!user || !user.isActive || !user.isEmailVerified) {
+    if (!user || !user.isActive || user.isEmailVerified === false) {
       return res.status(401).json({
         message: "Your account is unavailable. Please contact the administrator.",
       });
