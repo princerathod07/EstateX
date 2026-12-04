@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
@@ -20,6 +19,8 @@ const notificationSchema = new mongoose.Schema(
         "SITE_VISIT_UPDATE",
         "NEW_OFFER",
         "OFFER_UPDATE",
+        "ACCOUNT_STATUS_UPDATE",
+        "NEW_PROPERTY_REPORT",
       ],
       required: true,
     },
@@ -57,6 +58,12 @@ const notificationSchema = new mongoose.Schema(
     relatedOffer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Offer",
+      default: null,
+    },
+
+    relatedReport: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PropertyReport",
       default: null,
     },
 

@@ -22,6 +22,40 @@ function PropertyDetails() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [showInquiryForm, setShowInquiryForm] = useState(false);
 
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportError, setReportError] = useState("");
+
+const handleReportProperty = async (event) => {
+  event.preventDefault();
+
+  try {
+    setReportLoading(true);
+    setReportError("");
+    setReportMessage("");
+
+    await propertyServices.reportProperty(property._id, {
+      reason: reportReason,
+      description: reportDescription,
+    });
+
+    setReportMessage("Property reported successfully.");
+    setReportReason("");
+    setReportDescription("");
+    setShowReportForm(false);
+  } catch (error) {
+    setReportError(
+      error.response?.data?.message ||
+        "Unable to submit your report."
+    );
+  } finally {
+    setReportLoading(false);
+  }
+};
+
   useEffect(() => {
     const fetchProperty = async () => {
       try {
@@ -369,6 +403,104 @@ function PropertyDetails() {
             <button type="button" className="btn btn-secondary" disabled>
               Admin View Only
             </button>
+          )}
+          {property.status === "AVAILABLE" &&
+          user?.role === "USER" &&
+          !isOwner && (
+            <div className="property-report-section">
+              {!showReportForm ? (
+                <button
+                  type="button"
+                  className="property-report-button"
+                  onClick={() => {
+                    setReportError("");
+                    setReportMessage("");
+                    setShowReportForm(true);
+                  }}
+                >
+                  Report this property
+                </button>
+              ) : (
+                <form
+                  className="property-report-form"
+                  onSubmit={handleReportProperty}
+                >
+                  <h3>Report Property</h3>
+
+                  <label htmlFor="reportReason">
+                    Reason for reporting
+                  </label>
+
+                  <select
+                    id="reportReason"
+                    value={reportReason}
+                    onChange={(event) =>
+                      setReportReason(event.target.value)
+                    }
+                    required
+                  >
+                    <option value="">Select a reason</option>
+                    <option value="FAKE_LISTING">Fake listing</option>
+                    <option value="MISLEADING_INFORMATION">
+                      Misleading information
+                    </option>
+                    <option value="DUPLICATE_LISTING">
+                      Duplicate listing
+                    </option>
+                    <option value="SUSPICIOUS_ACTIVITY">
+                      Suspicious activity
+                    </option>
+                    <option value="INAPPROPRIATE_CONTENT">
+                      Inappropriate content
+                    </option>
+                    <option value="OTHER">Other</option>
+                  </select>
+
+                  <label htmlFor="reportDescription">
+                    Additional details (optional)
+                  </label>
+
+                  <textarea
+                    id="reportDescription"
+                    value={reportDescription}
+                    onChange={(event) =>
+                      setReportDescription(event.target.value)
+                    }
+                    placeholder="Explain the issue..."
+                    maxLength={1000}
+                    rows={4}
+                  />
+
+                  {reportError && (
+                    <p className="property-report-error">
+                      {reportError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={reportLoading}
+                  >
+                    {reportLoading ? "Submitting..." : "Submit Report"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="property-report-cancel"
+                    onClick={() => setShowReportForm(false)}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              )}
+
+              {reportMessage && (
+                <p className="property-report-success">
+                  {reportMessage}
+                </p>
+              )}
+            </div>
           )}
           </aside>
         </section>

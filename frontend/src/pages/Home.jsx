@@ -164,7 +164,9 @@ function Home() {
               <NotificationBell />
               <Link to="/">Home</Link>
               <a href="#about">About</a>
-              <Link to="/dashboard">Dashboard</Link>
+              <Link to={user?.role === "ADMIN" ? "/admin" : "/dashboard"}>
+                Dashboard
+              </Link>
 
               <button className="btn btn-secondary" onClick={handleLogout}>
                 Logout

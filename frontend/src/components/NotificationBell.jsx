@@ -100,7 +100,7 @@ function NotificationBell() {
 
     setShowPanel(false);
 
-    if (notification.type === "NEW_MATCHING_PROPERTY") {
+        if (notification.type === "NEW_MATCHING_PROPERTY") {
       const propertyId =
         notification.relatedProperty?._id || notification.relatedProperty;
       if (propertyId) navigate(`/property/${propertyId}`);
@@ -111,8 +111,12 @@ function NotificationBell() {
       notification.type?.includes("OFFER")
     ) {
       navigate("/transactions");
+    } else if (notification.type === "NEW_PROPERTY_REPORT") {
+      navigate("/admin?section=reports");
+    } else if (notification.type === "ACCOUNT_STATUS_UPDATE") {
+      navigate("/dashboard");
     }
-  };
+  }
 
   const handleMarkAllAsRead = async () => {
     try {

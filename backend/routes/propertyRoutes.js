@@ -3,6 +3,11 @@ const router = express.Router();
 const upload = require("../middlewares/uploadMiddleware");
 
 const {uploadPropertyImages, deletePropertyImage} = require("../controllers/propertyImageController");
+const { authorizeRoles } = require("../middlewares/authMiddleware");
+
+const {
+  createPropertyReport,
+} = require("../controllers/propertyReportController");
 
 const {
   createProperty,
@@ -21,6 +26,12 @@ router.get("/", getAllProperties);
 // Protected routes
 router.get("/my-listings", protect, getMyListings);
 router.post("/", protect, createProperty);
+router.post(
+  "/:id/report",
+  protect,
+  authorizeRoles("USER"),
+  createPropertyReport
+);
 router.get("/:id", getPropertyById);
 router.patch("/:id", protect, updateProperty);
 router.delete("/:id", protect, deleteProperty);

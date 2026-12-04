@@ -1,10 +1,11 @@
+
 import React, { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
 function Login({ modal = false, onClose, onSwitch }) {
   const navigate = useNavigate();
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, user, isAuthenticated, loading: authLoading } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -14,10 +15,15 @@ function Login({ modal = false, onClose, onSwitch }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const getDashboardPath = (account) =>
+    account?.role === "ADMIN" ? "/admin" : "/dashboard";
+
   if (authLoading) return null;
 
   if (isAuthenticated) {
-    return modal ? null : <Navigate to="/dashboard" replace />;
+    return modal ? null : (
+      <Navigate to={getDashboardPath(user)} replace />
+    );
   }
 
   const handleChange = (e) => {
@@ -33,13 +39,13 @@ function Login({ modal = false, onClose, onSwitch }) {
     setLoading(true);
 
     try {
-      await login(formData);
+      const loggedInUser = await login(formData);
 
       if (modal) {
         onClose();
       }
 
-      navigate("/dashboard");
+      navigate(getDashboardPath(loggedInUser), { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message ||

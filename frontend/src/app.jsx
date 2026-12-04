@@ -15,6 +15,7 @@ const SavedProperties = lazy(() => import("./pages/SavedProperties"));
 const MyInquiries = lazy(() => import("./pages/MyInquiries"));
 const ReceivedInquiries = lazy(() => import("./pages/ReceivedInquiries"));
 const Transactions = lazy(() => import("./pages/Transactions"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 function RouteFallback() {
   return (
@@ -108,6 +109,14 @@ function App() {
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </Suspense>
     </BrowserRouter>

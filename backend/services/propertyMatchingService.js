@@ -4,7 +4,6 @@ const BuyerPreference = require("../models/BuyerPreference");
 const getMatchingBuyers = async (propertyId) => {
   // 1. Find the newly listed property
   const property = await Property.findById(propertyId);
-
   if (!property || property.status !== "AVAILABLE") {
     return {
       property: null,

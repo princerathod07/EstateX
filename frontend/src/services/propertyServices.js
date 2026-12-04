@@ -34,6 +34,11 @@ const propertyServices = {
   // Delete an existing property image
   deletePropertyImage: (propertyId, imageId) =>
     api.delete(`/properties/${propertyId}/images/${imageId}`),
+
+  reportProperty: (propertyId, reportData) =>
+  api.post(`/properties/${propertyId}/report`, reportData),
 };
+
+
 
 export default propertyServices;

@@ -6,6 +6,8 @@ const Inquiry = require("../models/Inquiry");
 const SiteVisit = require("../models/SiteVisit");
 const Offer = require("../models/Offer");
 const Notification = require("../models/Notification");
+const User = require("../models/user");
+const PropertyReport = require("../models/PropertyReport");
 
 const { getMatchingBuyers } = require("../services/propertyMatchingService");
 const { createNotification } = require("../services/notificationService");
@@ -137,8 +139,13 @@ const getAllProperties = async (req, res) => {
     } = req.query;
 
     // Build MongoDB query dynamically
+    const activeOwnerIds = await User.find({
+      isActive: true,
+    }).distinct("_id");
+
     const filter = {
       status: "AVAILABLE",
+      owner: { $in: activeOwnerIds },
     };
 
     // 1. Search by title, city, state and address
@@ -239,6 +246,7 @@ const getAllProperties = async (req, res) => {
 
     // 5. Filter by area range
 
+
     // 6. Sorting
     const sortOptions = {
       newest: { createdAt: -1 },
@@ -282,10 +290,25 @@ const getPropertyById = async (req, res) => {
     const property = await Property.findById(id)
       .populate("owner", "name email");
 
-    if (!property)
-      return res.status(404).json({message: "Property not found",});
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
 
-    return res.status(200).json({data: property,});
+    // Check whether the property owner is active.
+    const owner = await User.findById(property.owner._id)
+      .select("isActive");
+
+    if (!owner || !owner.isActive) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    return res.status(200).json({
+      data: property,
+    });
   } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch property",
@@ -293,6 +316,7 @@ const getPropertyById = async (req, res) => {
     });
   }
 };
+
 
 // 4. Update an existing property
 const updateProperty = async (req, res) => {
@@ -460,6 +484,7 @@ const deleteProperty = async (req, res) => {
       SiteVisit.deleteMany({ property: id }),
       Offer.deleteMany({ property: id }),
       Notification.deleteMany({ relatedProperty: id }),
+      PropertyReport.deleteMany({ property: id }),
     ]);
 
     return res.status(200).json({ message: "Property deleted successfully" });

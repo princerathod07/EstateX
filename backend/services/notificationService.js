@@ -10,6 +10,7 @@ const createNotification = async ({
   relatedUser = null,
   relatedSiteVisit = null,
   relatedOffer = null,
+  relatedReport = null,
 }) => {
   const notification = await Notification.create({
     recipient,
@@ -20,6 +21,7 @@ const createNotification = async ({
     relatedUser,
     relatedSiteVisit,
     relatedOffer,
+    relatedReport,
   });
 
   try {
