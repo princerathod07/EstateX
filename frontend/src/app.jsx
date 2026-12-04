@@ -16,6 +16,7 @@ const MyInquiries = lazy(() => import("./pages/MyInquiries"));
 const ReceivedInquiries = lazy(() => import("./pages/ReceivedInquiries"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 
 function RouteFallback() {
   return (
@@ -108,7 +109,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
           <Route
             path="/admin"
             element={
@@ -117,6 +117,8 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

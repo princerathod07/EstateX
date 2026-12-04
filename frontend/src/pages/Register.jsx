@@ -1,10 +1,18 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, Navigate } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/authContext";
+import OtpVerificationStep from "../components/OtpVerificationStep";
 
 function Register({ modal = false, onClose, onSwitch }) {
   const navigate = useNavigate();
-  const { register, isAuthenticated, loading: authLoading } = useAuth();
+  const {
+    register,
+    loginWithGoogle,
+    user,
+    isAuthenticated,
+    loading: authLoading,
+  } = useAuth();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -13,21 +21,22 @@ function Register({ modal = false, onClose, onSwitch }) {
     password: "",
   });
 
+  const [verificationSentTo, setVerificationSentTo] = useState("");
+  const [otpChallenge, setOtpChallenge] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const getDashboardPath = (account) =>
+    account?.role === "ADMIN" ? "/admin" : "/dashboard";
 
   if (authLoading) return null;
 
   if (isAuthenticated && !modal) {
-    navigate("/dashboard");
-    return null;
+    return <Navigate to={getDashboardPath(user)} replace />;
   }
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
@@ -36,21 +45,35 @@ function Register({ modal = false, onClose, onSwitch }) {
     setLoading(true);
 
     try {
-      await register(formData);
-
-      if (modal) {
-        onClose();
-      }
-
-      navigate("/dashboard");
+      const res = await register(formData);
+      setVerificationSentTo(res.email || formData.email);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Registration failed. Please try again."
+        err.response?.data?.message || "Registration failed. Please try again."
       );
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setError("");
+    setLoading(true);
+    try {
+      const challenge = await loginWithGoogle(credentialResponse.credential);
+      setOtpChallenge(challenge);
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Google sign-up failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOtpSuccess = (loggedInUser) => {
+    if (modal && onClose) onClose();
+    navigate(getDashboardPath(loggedInUser), { replace: true });
   };
 
   const registerContent = (
@@ -76,98 +99,146 @@ function Register({ modal = false, onClose, onSwitch }) {
         </Link>
       )}
 
-      <h1 style={{ marginTop: "30px" }}>
-        Create your account
-      </h1>
-
-      <p className="auth-subtitle">
-        Join EstateX and discover a smarter way to manage real estate.
-      </p>
-
-      {error && (
-        <p style={{ color: "red", fontSize: "14px" }}>
-          {error}
-        </p>
-      )}
-
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Full name</label>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Enter your full name"
-            className="form-control"
-            minLength={2}
-            maxLength={50}
-            required
-          />
+      {otpChallenge ? (
+        <OtpVerificationStep
+          challenge={otpChallenge}
+          onSuccess={handleOtpSuccess}
+          onBack={() => setOtpChallenge(null)}
+        />
+      ) : verificationSentTo ? (
+        <div style={{ marginTop: "30px" }}>
+          <h1>Check your email</h1>
+          <p className="auth-subtitle">
+            We sent a verification link to <strong>{verificationSentTo}</strong>.
+            Click the link in your inbox, then sign in.
+          </p>
+          {modal ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onSwitch}
+            >
+              Go to Sign In →
+            </button>
+          ) : (
+            <Link to="/login" className="btn btn-primary">
+              Go to Sign In →
+            </Link>
+          )}
         </div>
+      ) : (
+        <>
+          <h1 style={{ marginTop: "30px" }}>Create your account</h1>
+          <p className="auth-subtitle">
+            Join EstateX and discover a smarter way to manage real estate.
+          </p>
 
-        <div className="form-group">
-          <label>Email address</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="Enter your email"
-            className="form-control"
-            required
-          />
-        </div>
+          {error && <p style={{ color: "red", fontSize: "14px" }}>{error}</p>}
 
-        <div className="form-group">
-          <label>Phone number (optional)</label>
-          <input
-            type="tel"
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            placeholder="Enter your phone number"
-            className="form-control"
-          />
-        </div>
+                    <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label>Full name</label>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Enter your full name"
+                className="form-control"
+                minLength={2}
+                maxLength={50}
+                required
+              />
+            </div>
 
-        <div className="form-group">
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Create a password"
-            className="form-control"
-            minLength={8}
-            required
-          />
-        </div>
+            <div className="form-group">
+              <label>Email address</label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Enter your email"
+                className="form-control"
+                required
+              />
+            </div>
 
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={loading}
-        >
-          {loading ? "Creating account..." : "Create Account →"}
-        </button>
-      </form>
+            <div className="form-group">
+              <label>Phone number (optional)</label>
+              <input
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="Enter your phone number"
+                className="form-control"
+              />
+            </div>
 
-      <div className="auth-footer">
-        Already have an account?{" "}
-        {modal ? (
-          <button
-            type="button"
-            className="auth-modal-switch-link"
-            onClick={onSwitch}
+            <div className="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Create a password"
+                className="form-control"
+                minLength={8}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={loading}
+            >
+              {loading ? "Creating account..." : "Create Account"}
+            </button>
+          </form>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              margin: "18px 0 14px",
+              color: "#888",
+              fontSize: "13px",
+            }}
           >
-            Sign in
-          </button>
-        ) : (
-          <Link to="/login">Sign in</Link>
-        )}
-      </div>
+            <span style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
+            <span>or</span>
+            <span style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => setError("Google sign-up was cancelled or failed.")}
+              text="continue_with"
+              width="360"
+            />
+          </div>
+
+          <div className="auth-footer">
+            Already have an account?{" "}
+            {modal ? (
+              <button
+                type="button"
+                className="auth-modal-switch-link"
+                onClick={onSwitch}
+              >
+                Sign in
+              </button>
+            ) : (
+              <Link to="/login">Sign in</Link>
+            )}
+          </div>
+        </>
+      )}
 
       {!modal && (
         <div className="auth-footer">
@@ -177,10 +248,7 @@ function Register({ modal = false, onClose, onSwitch }) {
     </div>
   );
 
-  if (modal) {
-    return registerContent;
-  }
-
+  if (modal) return registerContent;
   return <div className="auth-page">{registerContent}</div>;
 }
 

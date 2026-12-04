@@ -20,11 +20,18 @@ const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    // Reject pre-OTP challenge tokens or any non-access JWT
+    if (decoded.purpose && decoded.purpose !== "ACCESS") {
+      return res.status(401).json({
+        message: "Invalid or expired token",
+      });
+    }
+
     const user = await User.findById(decoded.id).select(
-      "_id role isActive"
+      "_id role isActive isEmailVerified"
     );
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || !user.isEmailVerified) {
       return res.status(401).json({
         message: "Your account is unavailable. Please contact the administrator.",
       });
