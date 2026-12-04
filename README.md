@@ -10,11 +10,10 @@ The platform includes multi-layered authentication (JWT, bcrypt, Google OAuth, e
 ## Features
 
 ### Authentication & Security
-- **Email & Password Registration with Email Verification:** New accounts receive a time-limited SHA-256 hashed verification link via Nodemailer (`/verify-email`) before they can sign in.
+- **Email & Password Registration with Email Verification:** New accounts receive a time-limited SHA-256 hashed verification link via Email APIs BREVO. (`/verify-email`) before they can sign in.
 - **Continue with Google (OAuth 2.0):** Sign in or sign up with Google using `@react-oauth/google` and server-side token verification (`google-auth-library`).
   - Automatically creates a `USER` account for new Google sign-ins.
   - Links existing verified-email accounts without creating duplicates while preserving existing `ADMIN` or `USER` roles.
-- **Two-Step Login with 6-Digit Email OTP:** Every login (both email/password and Google sign-in) requires verifying a 6-digit OTP sent to the user's email before an access JWT is issued.
   - 5-minute OTP expiry.
   - Maximum 5 incorrect attempts before invalidation.
   - 60-second resend cooldown.
@@ -81,6 +80,7 @@ The platform includes multi-layered authentication (JWT, bcrypt, Google OAuth, e
 - **Socket.IO** (real-time events)
 - **Cloudinary** & **Multer** (image storage & uploads)
 - **Helmet** & **CORS**
+- **BREVO API**
 
 ### Deployment
 - **Frontend:** Vercel (`frontend/vercel.json` SPA rewrites)
