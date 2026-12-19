@@ -32,9 +32,13 @@ function Home() {
   const [activeMinPrice, setActiveMinPrice] = useState("");
   const [activeMaxPrice, setActiveMaxPrice] = useState("");
 
+  const PROPERTIES_PER_PAGE = 6;
   const [sortOption, setSortOption] = useState("newest");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalProperties, setTotalProperties] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
-  // Fetch properties whenever the active search changes
+  // Fetch properties whenever the active search, filters, or page changes
   useEffect(() => {
     const fetchProperties = async () => {
       try {
@@ -66,9 +70,20 @@ function Home() {
         }
 
         params.sort = sortOption;
-        const response = await propertyServices.getAllProperties(params);
+        params.page = currentPage;
+        params.limit = PROPERTIES_PER_PAGE;
 
-        setProperties(response.data.data || []);
+        const response = await propertyServices.getAllProperties(params);
+        const fetchedProperties = response.data.data || [];
+        const pagination = response.data.pagination;
+
+        setProperties(fetchedProperties);
+        setTotalProperties(pagination?.total ?? fetchedProperties.length);
+        setTotalPages(pagination?.totalPages ?? 1);
+
+        if (pagination?.page && pagination.page !== currentPage) {
+          setCurrentPage(pagination.page);
+        }
       } catch (err) {
         console.error("Property fetching error:", err);
 
@@ -89,11 +104,13 @@ function Home() {
     activeMaxPrice,
     selectedConfiguration,
     sortOption,
-    reloadKey
+    currentPage,
+    reloadKey,
   ]);
 
   const handleSearch = (e) => {
     e.preventDefault();
+    setCurrentPage(1);
     setActiveSearch(searchInput);
   };
 
@@ -108,6 +125,7 @@ function Home() {
     setActiveMaxPrice("");
     setSelectedConfiguration("");
     setSortOption("newest");
+    setCurrentPage(1);
   };
 
   const handleLogout = async () => {
@@ -140,8 +158,33 @@ function Home() {
       return;
     }
 
+    setCurrentPage(1);
     setActiveMinPrice(min);
     setActiveMaxPrice(max);
+  };
+
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages || newPage === currentPage) return;
+    setCurrentPage(newPage);
+    document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const getVisiblePageNumbers = () => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    const pages = new Set([
+      1,
+      totalPages,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+    ]);
+
+    return [...pages]
+      .filter((pageNum) => pageNum >= 1 && pageNum <= totalPages)
+      .sort((a, b) => a - b);
   };
 
   return (
@@ -246,7 +289,8 @@ function Home() {
           </div>
 
           <span className="property-count">
-            {properties.length} Properties
+            {totalProperties}{" "}
+            {totalProperties === 1 ? "Property" : "Properties"}
           </span>
         </div>
 
@@ -299,7 +343,10 @@ function Home() {
             <select
               id="propertyType"
               value={selectedPropertyType}
-              onChange={(e) => setSelectedPropertyType(e.target.value)}
+              onChange={(e) => {
+                setSelectedPropertyType(e.target.value);
+                setCurrentPage(1);
+              }}
               className="property-filter-select"
             >
               <option value="">All Property Types</option>
@@ -354,7 +401,10 @@ function Home() {
             <select
               id="propertyConfiguration"
               value={selectedConfiguration}
-              onChange={(e) => setSelectedConfiguration(e.target.value)}
+              onChange={(e) => {
+                setSelectedConfiguration(e.target.value);
+                setCurrentPage(1);
+              }}
               className="property-filter-select"
             >
               <option value="">All Configurations</option>
@@ -375,7 +425,10 @@ function Home() {
             <select
               id="sortProperties"
               value={sortOption}
-              onChange={(e) => setSortOption(e.target.value)}
+              onChange={(e) => {
+                setSortOption(e.target.value);
+                setCurrentPage(1);
+              }}
               className="property-filter-select"
             >
               <option value="newest">Newest First</option>
@@ -496,6 +549,60 @@ function Home() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {!loading && !error && properties.length > 0 && totalPages > 1 && (
+          <div className="pagination-wrapper" aria-label="Property pagination">
+            <p className="pagination-summary">
+              Showing {(currentPage - 1) * PROPERTIES_PER_PAGE + 1}–
+              {Math.min(currentPage * PROPERTIES_PER_PAGE, totalProperties)} of{" "}
+              {totalProperties} properties
+            </p>
+
+            <div className="pagination-controls">
+              <button
+                type="button"
+                className="pagination-btn"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                ← Previous
+              </button>
+
+              {getVisiblePageNumbers().map((pageNum, index, list) => {
+                const prevPage = list[index - 1];
+                const showEllipsis = prevPage && pageNum - prevPage > 1;
+
+                return (
+                  <React.Fragment key={pageNum}>
+                    {showEllipsis && (
+                      <span className="pagination-ellipsis">…</span>
+                    )}
+                    <button
+                      type="button"
+                      className={`pagination-btn ${
+                        currentPage === pageNum ? "active" : ""
+                      }`}
+                      onClick={() => handlePageChange(pageNum)}
+                      aria-current={currentPage === pageNum ? "page" : undefined}
+                    >
+                      {pageNum}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+
+              <button
+                type="button"
+                className="pagination-btn"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next →
+              </button>
+            </div>
           </div>
         )}
       </section>

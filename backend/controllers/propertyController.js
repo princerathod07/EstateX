@@ -11,6 +11,92 @@ const PropertyReport = require("../models/PropertyReport");
 
 const { getMatchingBuyers } = require("../services/propertyMatchingService");
 const { createNotification } = require("../services/notificationService");
+const { sendPropertyMatchEmail } = require("../services/emailService");
+
+const notifyAndEmailMatchingBuyers = async (
+  property,
+  { skipAlreadyNotified = false } = {}
+) => {
+  const matchingResult = await getMatchingBuyers(property._id);
+  let matchingBuyerUsers = matchingResult.buyerUsers || [];
+
+  if (matchingBuyerUsers.length === 0) {
+    return { notificationsCreated: 0, emailsSent: 0 };
+  }
+
+  if (skipAlreadyNotified) {
+    const alreadyNotifiedIds = await Notification.find({
+      relatedProperty: property._id,
+      type: "NEW_MATCHING_PROPERTY",
+      recipient: { $in: matchingBuyerUsers.map((user) => user._id) },
+    }).distinct("recipient");
+
+    const notifiedSet = new Set(alreadyNotifiedIds.map((id) => id.toString()));
+    matchingBuyerUsers = matchingBuyerUsers.filter(
+      (user) => !notifiedSet.has(user._id.toString())
+    );
+  }
+
+  if (matchingBuyerUsers.length === 0) {
+    return { notificationsCreated: 0, emailsSent: 0 };
+  }
+
+  const clientUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(
+    /\/+$/,
+    ""
+  );
+  const propertyUrl = `${clientUrl}/property/${property._id}`;
+
+  const [notificationResults, emailResults] = await Promise.all([
+    Promise.allSettled(
+      matchingBuyerUsers.map((buyer) =>
+        createNotification({
+          recipient: buyer._id,
+          type: "NEW_MATCHING_PROPERTY",
+          title: "New Property Matches Your Preferences",
+          message: `${property.title} in ${property.city} matches your saved preferences.`,
+          relatedProperty: property._id,
+        })
+      )
+    ),
+    Promise.allSettled(
+      matchingBuyerUsers.map((buyer) =>
+        sendPropertyMatchEmail({
+          to: buyer.email,
+          name: buyer.name,
+          property,
+          propertyUrl,
+        })
+      )
+    ),
+  ]);
+
+  notificationResults.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(
+        `Notification failed for buyer ${matchingBuyerUsers[index]._id}:`,
+        result.reason
+      );
+    }
+  });
+
+  emailResults.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(
+        `Preference match email failed for buyer ${matchingBuyerUsers[index].email}:`,
+        result.reason?.message || result.reason
+      );
+    }
+  });
+
+  return {
+    notificationsCreated: notificationResults.filter(
+      (result) => result.status === "fulfilled"
+    ).length,
+    emailsSent: emailResults.filter((result) => result.status === "fulfilled")
+      .length,
+  };
+};
 
 const isValidConfiguration = (propertyType, configuration) => {
   const residentialTypes = ["APARTMENT", "HOUSE", "VILLA"];
@@ -70,41 +156,14 @@ const createProperty = async (req, res) => {
       owner: req.user.id,
     });
 
-    // Step 2: Find buyers whose preferences match this property
+    // Step 2: Find buyers whose preferences match this property and notify/email them
     let notificationsCreated = 0;
+    let emailsSent = 0;
 
     try {
-      const matchingResult = await getMatchingBuyers(property._id);
-
-      const matchingBuyers = matchingResult.buyers || [];
-
-      // Step 3: Create notifications for matching buyers
-      const notificationResults = await Promise.allSettled(
-        matchingBuyers.map((buyerId) =>
-          createNotification({
-            recipient: buyerId,
-            type: "NEW_MATCHING_PROPERTY",
-            title: "New Property Matches Your Preferences",
-            message: `${property.title} in ${property.city} matches your saved preferences.`,
-            relatedProperty: property._id,
-          })
-        )
-      );
-
-      // Count successfully created notifications
-      notificationsCreated = notificationResults.filter(
-        (result) => result.status === "fulfilled"
-      ).length;
-
-      // Log notification failures without affecting property creation
-      notificationResults.forEach((result, index) => {
-        if (result.status === "rejected") {
-          console.error(
-            `Notification failed for buyer ${matchingBuyers[index]}:`,
-            result.reason
-          );
-        }
-      });
+      const matchStats = await notifyAndEmailMatchingBuyers(property);
+      notificationsCreated = matchStats.notificationsCreated;
+      emailsSent = matchStats.emailsSent;
     } catch (notificationError) {
       console.error(
         "Property matching or notification process failed:",
@@ -112,10 +171,11 @@ const createProperty = async (req, res) => {
       );
     }
 
-    // Step 4: Return successful property creation response
+    // Step 3: Return successful property creation response
     return res.status(201).json({
       message: "Property created successfully",
       notificationsCreated,
+      emailsSent,
       data: property,
     });
   } catch (error) {
@@ -126,7 +186,7 @@ const createProperty = async (req, res) => {
   }
 };
 
-// 2. Get all available properties with search, filters and sorting
+// 2. Get all available properties with search, filters, sorting and pagination
 const getAllProperties = async (req, res) => {
   try {
     const {
@@ -136,6 +196,8 @@ const getAllProperties = async (req, res) => {
       maxPrice,
       propertyConfiguration,
       sort,
+      page = 1,
+      limit = 6,
     } = req.query;
 
     // Build MongoDB query dynamically
@@ -262,12 +324,33 @@ const getAllProperties = async (req, res) => {
       });
     }
 
+    // 6. Pagination
+    const pageNumber = Math.max(1, parseInt(page, 10) || 1);
+    const limitNumber = Math.min(50, Math.max(1, parseInt(limit, 10) || 6));
+
+    const total = await Property.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(total / limitNumber));
+    const currentPage = Math.min(pageNumber, totalPages);
+    const skip = (currentPage - 1) * limitNumber;
+
     // Fetch filtered properties
     const properties = await Property.find(filter)
       .populate("owner", "name email")
-      .sort(sortOptions[sortOption]);
+      .sort(sortOptions[sortOption])
+      .skip(skip)
+      .limit(limitNumber);
 
-    return res.status(200).json({data: properties,});
+    return res.status(200).json({
+      data: properties,
+      pagination: {
+        total,
+        page: currentPage,
+        limit: limitNumber,
+        totalPages,
+        hasNextPage: currentPage < totalPages,
+        hasPrevPage: currentPage > 1,
+      },
+    });
   } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch properties",
@@ -425,9 +508,31 @@ const updateProperty = async (req, res) => {
       property.images = [];
     }
 
+    const shouldCheckMatches =
+      (updates.price !== undefined &&
+        Number(updates.price) !== property.price) ||
+      (updates.propertyType !== undefined &&
+        updates.propertyType !== property.propertyType) ||
+      (updates.status !== undefined &&
+        updates.status === "AVAILABLE" &&
+        property.status !== "AVAILABLE");
+
     Object.assign(property, updates);
 
     await property.save();
+
+    if (shouldCheckMatches && property.status === "AVAILABLE") {
+      try {
+        await notifyAndEmailMatchingBuyers(property, {
+          skipAlreadyNotified: true,
+        });
+      } catch (notificationError) {
+        console.error(
+          "Property matching or notification process failed:",
+          notificationError.message
+        );
+      }
+    }
 
     return res.status(200).json({
       message:

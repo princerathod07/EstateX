@@ -191,8 +191,81 @@ const sendRegistrationOtpEmail = async ({ to, name, otp }) => {
   });
 };
 
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const formatCurrencyINR = (amount) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+const sendPropertyMatchEmail = async ({ to, name, property, propertyUrl }) => {
+  const safeName = escapeHtml(name || "User");
+  const safeTitle = escapeHtml(property.title);
+  const safeType = escapeHtml(property.propertyType);
+  const safeCity = escapeHtml(property.city);
+  const safeState = escapeHtml(property.state);
+  const safeAddress = escapeHtml(property.address);
+  const safeConfig =
+    property.propertyConfiguration &&
+    property.propertyConfiguration !== "Not Applicable"
+      ? escapeHtml(property.propertyConfiguration)
+      : null;
+  const formattedPrice = formatCurrencyINR(property.price);
+  const areaUnitLabel = property.areaUnit === "SQ_M" ? "sq. m." : "sq. ft.";
+
+  await sendEmail({
+    to,
+    name,
+    subject: `New Property Match: ${property.title} in ${property.city}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #202923;">
+        <h2 style="color: #1c4938; margin-bottom: 8px;">New Property Matches Your Preferences</h2>
+        <p>Hi ${safeName},</p>
+        <p>A property on <strong>EstateX</strong> matches your saved preferences:</p>
+
+        <div style="background: #f5f2eb; border: 1px solid #e8e8e1; border-radius: 10px; padding: 18px; margin: 20px 0;">
+          <p style="margin: 0 0 6px; font-size: 12px; font-weight: bold; color: #1c4938; letter-spacing: 0.8px;">
+            ${safeType}${safeConfig ? ` • ${safeConfig}` : ""}
+          </p>
+          <h3 style="margin: 0 0 8px; font-size: 20px; color: #202923;">${safeTitle}</h3>
+          <p style="margin: 0 0 10px; font-size: 20px; font-weight: bold; color: #1c4938;">
+            ${formattedPrice}
+          </p>
+          <p style="margin: 0 0 6px; font-size: 14px; color: #465249;">
+            <strong>Location:</strong> ${safeAddress}, ${safeCity}, ${safeState}
+          </p>
+          <p style="margin: 0; font-size: 14px; color: #465249;">
+            <strong>Area:</strong> ${property.area} ${areaUnitLabel}
+          </p>
+        </div>
+
+        <p style="margin: 24px 0;">
+          <a href="${propertyUrl}"
+             style="background: #1c4938; color: #ffffff; padding: 12px 22px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+            View Property Details →
+          </a>
+        </p>
+
+        <p style="color: #6b7280; font-size: 13px;">
+          Or copy and open this link in your browser:<br />
+          <a href="${propertyUrl}" style="color: #1c4938;">${propertyUrl}</a>
+        </p>
+      </div>
+    `,
+  });
+};
+
 module.exports = {
   sendVerificationEmail,
   sendRegistrationOtpEmail,
   sendLoginOtpEmail: sendRegistrationOtpEmail,
+  sendPropertyMatchEmail,
 };
