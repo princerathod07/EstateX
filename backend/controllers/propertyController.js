@@ -41,11 +41,10 @@ const notifyAndEmailMatchingBuyers = async (
     return { notificationsCreated: 0, emailsSent: 0 };
   }
 
-  const clientUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    ""
-  );
-  const propertyUrl = `${clientUrl}/property/${property._id}`;
+  const propertyBaseUrl = (
+    process.env.PUBLIC_CLIENT_URL || "https://estatex-frontend-six.vercel.app"
+  ).replace(/\/+$/, "");
+  const propertyUrl = `${propertyBaseUrl}/property/${property._id}`;
 
   const [notificationResults, emailResults] = await Promise.all([
     Promise.allSettled(
